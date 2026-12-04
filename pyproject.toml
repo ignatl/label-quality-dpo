@@ -1,0 +1,8 @@
+[project]
+name = "label-quality-dpo"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "datasets>=5.2.0",
+    "trl>=1.18.2",
+]
