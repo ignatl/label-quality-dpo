@@ -8,7 +8,7 @@ Skeleton repo: no code or build/test/lint commands yet. Update this file when th
 ## Environment
 - Managed by uv; Python >= 3.13 (pinned to 3.13 in `.python-version`).
 - `uv sync` — create/update `.venv` from `uv.lock`; `uv add <pkg>` — add a dependency; `uv run <cmd>` — run inside the venv.
-- Dependencies: `trl`, `datasets`.
+- Dependencies: `trl`, `datasets`. Dev group: `ipykernel` (for running cells in VS Code).
 
 ## Layout
 - `data/`, `train/`, `eval/`, `reports/` — top-level stage directories (currently empty, kept with `.gitkeep`).
