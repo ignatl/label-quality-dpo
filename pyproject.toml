@@ -6,3 +6,8 @@ dependencies = [
     "datasets>=5.2.0",
     "trl>=1.18.2",
 ]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+]
