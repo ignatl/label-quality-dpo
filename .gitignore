@@ -5,3 +5,4 @@ __pycache__/
 *.parquet
 checkpoints/
 wandb/
+plan.md

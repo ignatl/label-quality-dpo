@@ -3,26 +3,27 @@ import random
 from collections import Counter
 from typing import Any
 
-from config import HS3_REVISION
 from datasets import load_dataset
 from transformers import AutoTokenizer
+
+from config import HS3_REVISION
 
 SEED = 42
 N = 200
 MAX_PROMPT_TOKENS = 3000
-tok = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-1.5B-Instruct")
-ds = load_dataset("nvidia/HelpSteer3", revision=HS3_REVISION)
 
 
-def key(ctx: dict[Any, Any]) -> str:
+def key(ctx: list[dict[str, Any]]) -> str:
     return json.dumps(ctx, ensure_ascii=False, sort_keys=True)
 
 
 if __name__ == "__main__":
+    tok = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-1.5B-Instruct")
+    ds = load_dataset("nvidia/HelpSteer3", revision=HS3_REVISION)
     train_keys = {key(c) for c in ds["train"]["context"]}
 
     seen, pool = set(), []
-    drop = Counter()
+    drop: Counter[str] = Counter()
     for r in ds["validation"]:
         ctx, k = r["context"], key(r["context"])
         if k in seen:

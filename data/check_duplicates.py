@@ -2,13 +2,12 @@ import json
 from collections import defaultdict
 from typing import Any
 
-from config import HS3_REVISION
 from datasets import load_dataset
 
-ds = load_dataset("nvidia/HelpSteer3", revision=HS3_REVISION)
+from config import HS3_REVISION
 
 
-def key(ctx: dict[Any, Any]) -> str:
+def key(ctx: list[dict[str, Any]]) -> str:
     return json.dumps(ctx, ensure_ascii=False, sort_keys=True)
 
 
@@ -26,6 +25,7 @@ def short(v, n=120):
 
 
 if __name__ == "__main__":
+    ds = load_dataset("nvidia/HelpSteer3", revision=HS3_REVISION)
     train, val = ds["train"], ds["validation"]
     print(f"dataset revision: {HS3_REVISION}")
     print(f"train rows: {len(train)} | validation rows: {len(val)}")
@@ -45,11 +45,14 @@ if __name__ == "__main__":
         if labels is None:
             continue
         full += 1
-        if all(l == r["overall_preference"] for l in labels):
+        if all(label == r["overall_preference"] for label in labels):
             same += 1
         else:
             diff += 1
-    print("validation rows whose full row (context+response1+response2) is in train:", full)
+    print(
+        "validation rows whose full row (context+response1+response2) is in train:",
+        full,
+    )
     print("  same overall_preference:", same, "| different:", diff)
 
     # duplicates inside train
@@ -58,7 +61,8 @@ if __name__ == "__main__":
     print("train exact duplicates (all fields):", len(train) - len(full_rows))
 
     # rows with the same row key but different other fields
-    variants = defaultdict(dict)  # row_key -> {full_key: [train indices]}
+    # row_key -> {full_key: [train indices]}
+    variants: defaultdict[str, dict[str, list[int]]] = defaultdict(dict)
     for i, r in enumerate(train):
         variants[row_key(r)].setdefault(full_key(r), []).append(i)
 
@@ -74,7 +78,7 @@ if __name__ == "__main__":
         fields = sorted(f for f in rows[0] if any(r[f] != rows[0][f] for r in rows))
         print(f"\n--- group {g}: {len(v)} variants | differing fields: {fields}")
         print(f"  context: {short(rows[0]['context'])}")
-        for ids, r in zip(v.values(), rows):
+        for ids, r in zip(v.values(), rows, strict=True):
             print(f"  train idx {ids}:")
             for f in fields:
                 print(f"    {f}: {short(r[f], 300)}")
