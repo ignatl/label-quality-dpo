@@ -7,6 +7,12 @@ dependencies = [
     "trl>=1.18.2",
 ]
 
+[project.optional-dependencies]
+gpu = [
+    "lm-eval[vllm]>=0.4.13",
+    "vllm>=0.34.0",
+]
+
 [dependency-groups]
 dev = [
     "ipykernel>=7.4.0",
