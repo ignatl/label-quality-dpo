@@ -12,6 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Environment
 - Managed by uv; Python >= 3.13 (pinned to 3.13 in `.python-version`).
 - `uv sync` — create/update `.venv` from `uv.lock`; `uv add <pkg>` — add a dependency; `uv run <cmd>` — run inside the venv.
+- `uv.lock` passes through the git filter `lockmirror` (`.gitattributes`): the repo stores PyPI URLs, the working copy can hold a private mirror's URLs. The filter's clean/smudge commands live only in local `.git/config`; without them git keeps the file as is.
 - Dependencies: `trl`, `datasets`. Dev group: `ipykernel` (for running cells in VS Code), `ruff`, `mypy`, `pytest`, `pre-commit`.
 
 ## Layout
