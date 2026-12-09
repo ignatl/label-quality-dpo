@@ -1,0 +1,49 @@
+# HelpSteer3 data notes
+
+Source: `nvidia/HelpSteer3` (preference), pinned to revision
+`f6d145777bcbde96137596340fab89793acd1031` (`HS3_REVISION` in `data/config.py`).
+Numbers below are from `data/check_duplicates.py` and `data/make_heldout.py` run on that revision.
+All checks are exact string matches: a prompt is `context` serialized with sorted keys;
+a row key is prompt + `response1` + `response2`.
+
+## Validation vs train
+- validation: 2017 rows.
+- 1253 rows have a prompt that also occurs in train.
+- 1201 rows (prompt + both responses) occur verbatim in train; all 1201 have the same
+  `overall_preference` as their train copies (0 differ).
+
+## Duplicates inside train
+- train: 38459 rows.
+- 13585 repeats by row key; 13570 of them are exact copies across all fields.
+- The remaining 15 are rows with the same prompt and responses but different other fields:
+  14 row keys, 13 with 2 variants and 1 with 3 variants (15 variants beyond the first).
+  - All 14 differ in `individual_preference` (annotator scores/reasoning/feedback).
+  - 8 of 14 also differ in `overall_preference`: −2/−1, 2/1, 2/3, −3/−3/2, 1/2, −2/−1, 3/2, −1/−2.
+    In one key ("please change the code below, from line chart to ohlc chart")
+    the preferred response flips (−3 vs 2).
+  - 6 of 14 differ only in `individual_preference`; `overall_preference` is the same.
+  - Train indices per variant are printed by `data/check_duplicates.py`.
+
+## Heldout selection (`eval/heldout_prompts.jsonl`)
+Validation prompts, filtered in this order: `dup` (repeat within validation),
+`train_overlap` (prompt occurs in train), `not_user` (last turn is not from the user),
+`too_long` (> 3000 tokens with the Qwen/Qwen2.5-1.5B-Instruct chat template).
+Then shuffled with seed 42 and the first 200 taken.
+
+- dropped: train_overlap 1253, dup 22, too_long 17, not_user 0.
+- pool: 725.
+- domains in the 200-prompt sample: general 102, code 41, multilingual 29, stem 28.
+- The file is reproducible: rebuilding with the pinned revision gives the same sha256
+  (`ad214a21ae73babcf093cce12346c9fbc379cb5c80ec4c349795255ff92cec20`).
+
+## Decision
+Before building samples A–D and computing annotator agreement:
+- remove exact duplicates (all fields equal);
+- drop entirely every row whose prompt and responses match another row but other fields differ
+  (all rows of the 14 row keys above).
+
+## Limitations
+- Only exact matches were checked; paraphrased or near-duplicate prompts are not detected.
+- The heldout set is not a random part of validation: it contains only prompts with no
+  match in train. Absolute scores on it must not be reported as quality on HelpSteer3
+  overall; use them only to compare models with each other.
