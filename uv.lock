@@ -1881,6 +1881,15 @@ wheels = [
 ]
 
 [[package]]
+name = "immutabledict"
+version = "4.3.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/1d/e6/718471048fea0366c3e3d1df3acfd914ca66d571cdffcf6d37bbcd725708/immutabledict-4.3.1.tar.gz", hash = "sha256:f844a669106cfdc73f47b1a9da003782fb17dc955a54c80972e0d93d1c63c514" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a3/ce/f9018bf69ae91b273b6391a095e7c93fa5e1617f25b6ba81ad4b20c9df10/immutabledict-4.3.1-py3-none-any.whl", hash = "sha256:c9facdc0ff30fdb8e35bd16532026cac472a549e182c94fa201b51b25e4bf7bf" },
+]
+
+[[package]]
 name = "iniconfig"
 version = "2.3.1"
 source = { registry = "https://pypi.org/simple" }
@@ -2164,7 +2173,7 @@ dependencies = [
 
 [package.optional-dependencies]
 gpu = [
-    { name = "lm-eval", extra = ["vllm"] },
+    { name = "lm-eval", extra = ["ifeval", "vllm"] },
     { name = "vllm" },
 ]
 
@@ -2180,7 +2189,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "datasets", specifier = ">=5.2.0" },
-    { name = "lm-eval", extras = ["vllm"], marker = "extra == 'gpu'", specifier = ">=0.4.13" },
+    { name = "lm-eval", extras = ["ifeval", "vllm"], marker = "extra == 'gpu'", specifier = ">=0.4.13" },
     { name = "openai", specifier = ">=3.59.0" },
     { name = "trl", specifier = ">=1.18.2" },
     { name = "vllm", marker = "extra == 'gpu'", specifier = ">=0.34.0" },
@@ -2196,6 +2205,15 @@ dev = [
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.6" },
 ]
+
+[[package]]
+name = "langdetect"
+version = "1.0.9"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "six" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/0e/72/a3add0e4eec4eb9e2569554f7c70f4a3c27712f40e3284d483e88094cc0e/langdetect-1.0.9.tar.gz", hash = "sha256:cbc1fef89f8d062739774bd51eda3da3274006b3661d199c2655f6b3f6d605a0" }
 
 [[package]]
 name = "lark"
@@ -2359,6 +2377,11 @@ wheels = [
 ]
 
 [package.optional-dependencies]
+ifeval = [
+    { name = "immutabledict" },
+    { name = "langdetect" },
+    { name = "nltk" },
+]
 vllm = [
     { name = "vllm" },
 ]
