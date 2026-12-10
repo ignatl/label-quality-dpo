@@ -1,6 +1,6 @@
 import pytest
 
-from generate import build_row, parse_args, summarize, validate
+from generate import build_row, parse_args, summarize, truncated_ids, validate
 
 IDS = ["heldout_000", "heldout_001"]
 
@@ -22,10 +22,28 @@ def test_validate_empty_response():
     ) == ["heldout_000: empty response"]
 
 
-def test_validate_truncated():
+@pytest.mark.parametrize(
+    ("n_truncated", "expected"),
+    [(4, []), (5, ["truncated: 5 of 200, max 2%"])],
+)
+def test_validate_truncated_share(n_truncated, expected):
+    ids = [f"heldout_{i:03d}" for i in range(200)]
+    r = rows(
+        *((x, "a", "length" if i < n_truncated else "stop") for i, x in enumerate(ids))
+    )
+    assert validate(r, ids) == expected
+
+
+@pytest.mark.parametrize("reason", ["abort", None])
+def test_validate_unexpected_finish_reason(reason):
     assert validate(
-        rows(("heldout_000", "a", "length"), ("heldout_001", "b", "stop")), IDS
-    ) == ["heldout_000: finish_reason=length"]
+        rows(("heldout_000", "a", reason), ("heldout_001", "b", "stop")), IDS
+    ) == [f"heldout_000: finish_reason={reason}"]
+
+
+def test_truncated_ids():
+    r = rows(("a", "x", "stop"), ("b", "y", "length"), ("c", "z", "abort"))
+    assert truncated_ids(r) == ["b"]
 
 
 def test_validate_missing_id():
