@@ -8,8 +8,9 @@ Usage:
     uv run --env-file .env python eval/generate.py \
         --model Qwen/Qwen2.5-1.5B-Instruct --out eval/base_generations.jsonl
 
-Exits with code 1 if any response is empty, truncated, or the ids do not
-match the prompts one-to-one. The output file is written in either case.
+Exits with code 1 if any response is empty, the ids do not match the prompts
+one-to-one, or more than MAX_TRUNCATED_SHARE of the responses are truncated.
+The output file is written in either case.
 """
 
 import argparse
@@ -35,10 +36,14 @@ SAMPLING: dict[str, Any] = {
     "repetition_penalty": 1.1,
     # Room for long answers (e.g. code) so they are not cut off.
     "max_tokens": 8192,
-    # Same responses on a rerun.
+    # Does not make reruns identical: vLLM results also depend on how requests
+    # are batched. The saved output file is the reference, not the seed.
     "seed": SEED,
 }
 MAX_MODEL_LEN = 12288  # prompt <= 3000 tokens + response <= 8192
+# Small models sometimes loop until max_tokens. That is model behavior, so a few
+# truncated responses are kept and counted instead of being regenerated.
+MAX_TRUNCATED_SHARE = 0.02
 
 
 def load_prompts(path: str) -> list[dict[str, Any]]:
@@ -91,20 +96,36 @@ def build_row(
     }
 
 
+def truncated_ids(rows: list[dict[str, Any]]) -> list[str]:
+    """Find responses that were cut off at max_tokens.
+
+    Args:
+        rows: Output lines as built by build_row.
+
+    Returns:
+        ids of rows with finish_reason "length", in row order.
+
+    Raises:
+        KeyError: A row has no "id" or "finish_reason" key.
+    """
+    return [r["id"] for r in rows if r["finish_reason"] == "length"]
+
+
 def validate(rows: list[dict[str, Any]], prompt_ids: list[str]) -> list[str]:
     """Check generated rows against the prompts.
 
     Checks that every prompt has exactly one response (no missing, extra or
-    repeated ids), that no response is empty or whitespace-only, and that every
-    response ended on its own (finish_reason "stop"; "length" means it hit
-    max_tokens and was cut off).
+    repeated ids), that no response is empty or whitespace-only, that every
+    finish_reason is "stop" or "length", and that at most MAX_TRUNCATED_SHARE
+    of the responses are truncated ("length").
 
     Args:
         rows: Output lines as built by build_row.
         prompt_ids: ids of all prompts that were sent to the model.
 
     Returns:
-        One "<id>: <problem>" string per problem; an empty list means the
+        One "<id>: <problem>" string per bad row, plus one "truncated: ..."
+        string if too many responses are truncated; an empty list means the
         output is usable.
 
     Raises:
@@ -124,8 +145,13 @@ def validate(rows: list[dict[str, Any]], prompt_ids: list[str]) -> list[str]:
     for r in rows:
         if not r["response"].strip():
             problems.append(f"{r['id']}: empty response")
-        if r["finish_reason"] != "stop":
+        if r["finish_reason"] not in ("stop", "length"):
             problems.append(f"{r['id']}: finish_reason={r['finish_reason']}")
+    n_truncated = len(truncated_ids(rows))
+    if n_truncated > MAX_TRUNCATED_SHARE * len(rows):
+        problems.append(
+            f"truncated: {n_truncated} of {len(rows)}, max {MAX_TRUNCATED_SHARE:.0%}"
+        )
     return problems
 
 
@@ -252,6 +278,9 @@ if __name__ == "__main__":
         f"rows: {stats['rows']} | n_tokens mean: {stats['n_tokens_mean']:.0f}, "
         f"max: {stats['n_tokens_max']} | finish_reason: {stats['finish_reason']}"
     )
+    truncated = truncated_ids(rows)
+    if truncated:
+        print(f"truncated: {len(truncated)} ({', '.join(truncated)})")
     problems = validate(rows, [r["id"] for r in prompts])
 
     # Table for reading responses in the W&B UI next to the prompt's last user turn.
@@ -277,7 +306,9 @@ if __name__ == "__main__":
             r["n_tokens"],
         )
     run.log({"generations": table})
-    run.summary.update({**stats, "problems": len(problems)})
+    run.summary.update(
+        {**stats, "truncated": len(truncated), "problems": len(problems)}
+    )
     # The output file as a versioned artifact, named after the file (e.g. base_generations).
     artifact = wandb.Artifact(Path(args.out).stem, type="generations")
     artifact.add_file(args.out)
