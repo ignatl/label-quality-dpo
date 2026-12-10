@@ -5,6 +5,7 @@ requires-python = ">=3.13"
 dependencies = [
     "datasets>=5.2.0",
     "trl>=1.18.2",
+    "wandb>=0.31.2",
 ]
 
 [project.optional-dependencies]
@@ -24,7 +25,7 @@ dev = [
 
 [tool.ruff]
 target-version = "py313"
-src = [".", "data"]
+src = [".", "data", "eval"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
@@ -32,14 +33,14 @@ ignore = ["E501"]
 
 [tool.mypy]
 python_version = "3.13"
-mypy_path = "data"
-files = ["data", "tests"]
+mypy_path = "data:eval"
+files = ["data", "eval", "tests"]
 check_untyped_defs = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["data"]
+pythonpath = ["data", "eval"]
 
 [[tool.mypy.overrides]]
-module = ["datasets.*"]
+module = ["datasets.*", "vllm.*"]
 ignore_missing_imports = true
