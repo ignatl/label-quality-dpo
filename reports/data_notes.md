@@ -67,7 +67,80 @@ have no agreement to measure and are excluded below.
   general 0.895, stem 0.894, multilingual 0.825. This probably explains the difference for
   code, general and stem; the multilingual difference is unexplained.
 
+## Training samples
+From `data/build_samples.py`. The pool is train after the cleaning above, minus rows that cannot
+be used, shuffled with seed 42, one pair per prompt: 18631 pairs.
+
+- dropped: more than 2048 tokens (prompt + response with the Qwen2.5-1.5B-Instruct chat template)
+  3837, ties (`overall_preference` = 0) 1406, repeated prompt 645, one annotator score 316,
+  empty response 24, identical responses 1.
+- `max_length` in DPO must be at least 2048, so that no pair is cut or dropped.
+
+Every sample has 8000 pairs with the domain shares of the pool: general 4022, code 1646,
+multilingual 1261, stem 1071. Within a domain, the first suitable pairs in shuffled order are taken.
+
+- A: any pairs.
+- B: spread 0, i.e. all annotators gave the same score.
+- C: the pairs of A; in 2400 random ones (30%) chosen and rejected are swapped.
+- D: pairs where the LLM judge picked the same response as the annotators in both orders
+  (see "Judge verdicts for D").
+
+| sample | strength 1 / 2 / 3 | spread 0 / 1 / 2 | chosen longer | also in A |
+|---|---|---|---|---|
+| A | 32.4% / 45.7% / 21.9% | 47.0% / 41.7% / 11.3% | 58.3% | 100% |
+| B | 37.8% / 30.3% / 31.8% | 100% / 0 / 0 | 60.2% | 47.0% |
+| C | 32.4% / 45.7% / 21.9% | 47.0% / 41.7% / 11.3% | 53.2% | 100% |
+| D | 25.7% / 46.2% / 28.1% | 49.3% / 38.8% / 11.9% | 63.0% | 62.9% |
+
+- Strength: absolute value of `overall_preference`. Chosen longer: share of pairs where the chosen
+  response has more characters than the rejected one.
+- The files are not in git (W&B artifact `dpo-samples`). Rebuilding gives the same sha256:
+  - A `c647480e2965dd6a2b87095d657487e6089e1b0f7d98618bc821209b5503ced5`
+  - B `39668048791f980e38c299d9e61b913f2abe27f8e3378b38a9b2c61dae07c03d`
+  - C `16aaa49a169a70a9497519bdc49ba85eb6331ec1a1544794bac9f0a753d6aecc`
+  - D `95f83a398590b48f4ae8c0d20f7500d583d8664f3f8e7a0730f9a9fd03a2a330` (from the saved verdicts;
+    judging again can give other verdicts)
+
+## Judge verdicts for D
+From `data/judge_pairs.py`: `claude-haiku-5-5`, effort low, with the prompt of `eval/judge.py`.
+All 18631 pairs of the pool were judged in both orders (W&B artifact `pair_verdicts`), for $6.72.
+The trained models are compared by another judge, gpt-5.4-mini, so that D does not get an
+advantage from learning the preferences of its own examiner.
+
+- The judge agrees with the annotators in both orders: 11642 pairs (62.5%). D is taken from these.
+- It picks the other response in both orders: 2291 pairs (12.3%).
+- No verdict in at least one order: 84 pairs (0.5%). Of 85 failed requests, 82 reached the
+  token limit and 3 were refused.
+- All other pairs have a tie or a different winner in the two orders.
+- Position: the annotators' choice wins 79.4% when shown first and 72.6% when shown second
+  (a tie counts as half a win).
+
+| group | pairs | agrees in both orders |
+|---|---|---|
+| code | 3834 | 69.7% |
+| general | 9366 | 56.6% |
+| multilingual | 2936 | 74.1% |
+| stem | 2495 | 59.6% |
+| spread 0 | 8627 | 65.8% |
+| spread 1 | 7749 | 58.7% |
+| spread 2 | 2255 | 62.8% |
+| strength 1 | 6081 | 49.9% |
+| strength 2 | 8434 | 63.6% |
+| strength 3 | 4116 | 78.8% |
+
+A one-off check on C: the judge agrees in both orders with 11.3% of the swapped labels and with
+62.7% of the others. The filter would remove most of the swapped labels, but also over a third
+of the original ones.
+
 ## Limitations
+- A and B may give similar models. Without ties, annotators of a pair never disagree on which
+  response is better, only on how much, and 47% of the pairs in A also have spread 0.
+- B also differs from A in preference strength: it has more pairs with strength 3 and with strength 1.
+- D differs from A not only in label quality. It has more strong preferences, and chosen is longer
+  more often (63.0% vs 58.3%): in A the judge confirms 66.8% of the pairs where chosen is longer and
+  57.5% of the rest. If model D wins, check whether its responses are just longer.
+- The D judge and the judge of the trained models are different models but use the same prompt,
+  so some advantage for D is still possible.
 - The dataset contains only the three closest scores out of 3–5 collected, and rows where these
   three differ by more than 2 were removed by the authors. The agreement above is therefore
   higher than in the original annotation.
