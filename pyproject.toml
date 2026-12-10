@@ -11,7 +11,7 @@ dependencies = [
 
 [project.optional-dependencies]
 gpu = [
-    "lm-eval[vllm]>=0.4.13",
+    "lm-eval[ifeval,vllm]>=0.4.13",
     "vllm>=0.34.0",
 ]
 
@@ -32,6 +32,10 @@ src = [".", "data", "eval"]
 select = ["E", "F", "I", "B", "UP"]
 ignore = ["E501"]
 
+[tool.ruff.lint.isort]
+# W&B creates a local wandb/ directory, which ruff would take for our own module.
+known-third-party = ["wandb"]
+
 [tool.mypy]
 python_version = "3.13"
 mypy_path = "data:eval"
@@ -43,5 +47,5 @@ testpaths = ["tests"]
 pythonpath = ["data", "eval"]
 
 [[tool.mypy.overrides]]
-module = ["datasets.*", "vllm.*"]
+module = ["datasets.*", "langdetect.*", "lm_eval.*", "vllm.*"]
 ignore_missing_imports = true
