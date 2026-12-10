@@ -42,7 +42,35 @@ Before building samples A–D and computing annotator agreement:
 - drop entirely every row whose prompt and responses match another row but other fields differ
   (all rows of the 14 row keys above).
 
+## Annotator agreement
+From `data/agreement.py`, on train after the cleaning above: 24860 rows.
+Scores per row: 3 in 24072 rows, 2 in 472, 1 in 316. The 316 rows with one score
+have no agreement to measure and are excluded below.
+
+| domain | rows | spread 0 | spread 1 | spread 2 | opposite signs | kappa |
+|---|---|---|---|---|---|---|
+| all | 24544 | 43.6% | 39.4% | 17.1% | 5.7% | 0.916 |
+| code | 5406 | 49.8% | 39.9% | 10.3% | 1.4% | 0.935 |
+| general | 11302 | 44.7% | 41.5% | 13.8% | 1.9% | 0.931 |
+| multilingual | 4857 | 33.7% | 32.9% | 33.5% | 21.9% | 0.829 |
+| stem | 2979 | 44.0% | 41.1% | 14.9% | 1.9% | 0.930 |
+
+- Spread: highest minus lowest score in a row.
+- Opposite signs: annotators disagree on which response is better. There are 1406 such rows,
+  and they are exactly the rows with `overall_preference` = 0. Once ties are removed,
+  annotators of a row differ only in preference strength, never in direction.
+- Kappa: quadratic-weighted, over all pairs of scores within a row, each pair in both orders.
+- The [paper](https://arxiv.org/abs/2505.11475) (Table 2) reports lower kappa for all domains
+  except multilingual: all 0.890, code 0.897, general 0.896, stem 0.894, multilingual 0.857.
+  No annotator score is 0, so a kappa that uses category positions instead of score values
+  treats −1 and 1 as neighbours. A one-off run with positions gave all 0.885, code 0.896,
+  general 0.895, stem 0.894, multilingual 0.825. This probably explains the difference for
+  code, general and stem; the multilingual difference is unexplained.
+
 ## Limitations
+- The dataset contains only the three closest scores out of 3–5 collected, and rows where these
+  three differ by more than 2 were removed by the authors. The agreement above is therefore
+  higher than in the original annotation.
 - Only exact matches were checked; paraphrased or near-duplicate prompts are not detected.
 - The heldout set is not a random part of validation: it contains only prompts with no
   match in train. Absolute scores on it must not be reported as quality on HelpSteer3
