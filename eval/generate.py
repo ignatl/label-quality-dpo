@@ -34,11 +34,11 @@ SAMPLING: dict[str, Any] = {
     # Penalizes tokens that were already generated, against loops.
     "repetition_penalty": 1.1,
     # Room for long answers (e.g. code) so they are not cut off.
-    "max_tokens": 4096,
+    "max_tokens": 8192,
     # Same responses on a rerun.
     "seed": SEED,
 }
-MAX_MODEL_LEN = 8192  # prompt <= 3000 tokens + response <= 4096
+MAX_MODEL_LEN = 12288  # prompt <= 3000 tokens + response <= 8192
 
 
 def load_prompts(path: str) -> list[dict[str, Any]]:
