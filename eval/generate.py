@@ -195,6 +195,27 @@ def sha256(path: str) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def hard_exit(code: int) -> None:
+    """Flush output and end the process at once.
+
+    After vLLM has run, a normal exit can hang while waiting for vLLM's
+    background processes. Call this after run.finish(): the output file and
+    the W&B run are complete by then, so skipping cleanup loses nothing.
+
+    Args:
+        code: Process exit code.
+
+    Returns:
+        Nothing; the process ends.
+
+    Raises:
+        Nothing.
+    """
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse command-line arguments.
 
@@ -319,5 +340,6 @@ if __name__ == "__main__":
         for line in problems:
             print(f"  {line}")
         run.finish(exit_code=1)  # marks the W&B run as failed
-        sys.exit(1)
+        hard_exit(1)
     run.finish()
+    hard_exit(0)
