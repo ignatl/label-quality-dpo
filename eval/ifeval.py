@@ -15,13 +15,12 @@ The output file is written in either case.
 import argparse
 import json
 import os
-import sys
 from collections import Counter
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
-from generate import sha256
+from generate import hard_exit, sha256
 
 TASK = "ifeval"
 N_PROMPTS = 541  # size of google/IFEval
@@ -252,5 +251,6 @@ if __name__ == "__main__":
         for line in problems:
             print(f"  {line}")
         run.finish(exit_code=1)  # marks the W&B run as failed
-        sys.exit(1)
+        hard_exit(1)
     run.finish()
+    hard_exit(0)

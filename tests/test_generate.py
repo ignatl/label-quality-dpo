@@ -1,5 +1,6 @@
 import pytest
 
+import generate
 from generate import build_row, parse_args, summarize, truncated_ids, validate
 
 IDS = ["heldout_000", "heldout_001"]
@@ -97,3 +98,13 @@ def test_parse_args_lora():
 def test_parse_args_required(argv):
     with pytest.raises(SystemExit):
         parse_args(argv)
+
+
+@pytest.mark.parametrize("code", [0, 1])
+def test_hard_exit_flushes_then_exits(monkeypatch, capsys, code):
+    calls: list[int] = []
+    monkeypatch.setattr(generate.os, "_exit", calls.append)
+    print("last line", end="")
+    generate.hard_exit(code)
+    assert calls == [code]
+    assert capsys.readouterr().out == "last line"
