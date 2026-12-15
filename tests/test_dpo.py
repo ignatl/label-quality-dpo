@@ -48,9 +48,19 @@ def test_count_too_long_uses_longer_response():
     assert count_too_long(rows, 10) == 1
 
 
-@pytest.mark.parametrize(("limit", "tag"), [(None, "a"), (512, "a-smoke")])
+@pytest.mark.parametrize(
+    ("limit", "tag"),
+    [(None, "a-lr2e-05-seed42"), (512, "a-smoke-lr2e-05-seed42")],
+)
 def test_run_tag(limit, tag):
-    assert run_tag("a", limit) == tag
+    assert run_tag("a", limit, 2e-5, 42) == tag
+
+
+def test_run_tag_differs_by_learning_rate_and_seed():
+    tags = {
+        run_tag("a", None, lr, seed) for lr in (5e-6, 2e-5, 5e-5) for seed in (1, 2)
+    }
+    assert len(tags) == 6
 
 
 def test_parse_args_defaults():
@@ -61,6 +71,12 @@ def test_parse_args_defaults():
         None,
         42,
     )
+
+
+def test_parse_args_learning_rate():
+    assert parse_args(["--sample", "a"]).learning_rate == 5e-6
+    args = parse_args(["--sample", "a", "--learning-rate", "2e-5"])
+    assert args.learning_rate == 2e-5
 
 
 def test_parse_args_rejects_unknown_sample():

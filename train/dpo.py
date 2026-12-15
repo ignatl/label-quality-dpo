@@ -1,13 +1,16 @@
 """Train a LoRA DPO adapter on one of the samples A-D and log the run to W&B.
 
-The same hyperparameters are used for every sample; only --sample changes.
+Models that are compared with each other must differ only in --sample.
+--learning-rate and --seed are for the learning rate control and for repeated runs.
 --limit takes the first N pairs of the sample, for a short check of the pipeline.
 
 Usage:
     uv run --env-file .env python train/dpo.py --sample a --limit 512
 
 The adapter is saved to checkpoints/dpo-<tag> and logged as the W&B artifact
-adapter-<tag>, where tag is the sample name plus "-smoke" if --limit is given.
+adapter-<tag>. The tag holds the sample, the learning rate and the seed, e.g.
+a-lr2e-05-seed42, or a-smoke-lr2e-05-seed42 if --limit is given. The first runs
+(learning rate 5e-6, seed 42) used only the sample name: adapter-a to adapter-d.
 """
 
 import argparse
@@ -19,6 +22,7 @@ from typing import Any
 
 MODEL = "Qwen/Qwen2.5-1.5B-Instruct"
 SEED = 42
+LEARNING_RATE = 5e-6
 COLUMNS = ("prompt", "chosen", "rejected")
 # r stays at or below MAX_LORA_RANK in eval/ifeval.py, otherwise vLLM rejects it.
 LORA: dict[str, Any] = {
@@ -28,14 +32,13 @@ LORA: dict[str, Any] = {
     "target_modules": "all-linear",
     "task_type": "CAUSAL_LM",
 }
-# Passed to DPOConfig. No ref_model is given to the trainer: with LoRA it uses
-# the base model with the adapter disabled as the reference.
+# Passed to DPOConfig together with --learning-rate. No ref_model is given to the
+# trainer: with LoRA it uses the base model with the adapter disabled as the reference.
 DPO: dict[str, Any] = {
     # The samples keep only pairs where prompt + response is at most 2048 tokens
     # (MAX_TOKENS in data/build_samples.py). The default 1024 would cut pairs.
     "max_length": 2048,
     "beta": 0.1,
-    "learning_rate": 5e-6,
     "lr_scheduler_type": "cosine",
     "warmup_steps": 0.1,  # a float below 1 is a share of all steps
     "num_train_epochs": 1,
@@ -49,20 +52,27 @@ DPO: dict[str, Any] = {
 }
 
 
-def run_tag(sample: str, limit: int | None) -> str:
+def run_tag(sample: str, limit: int | None, learning_rate: float, seed: int) -> str:
     """Build the tag used in the run name, output dir and artifact name.
+
+    The learning rate and the seed are part of the tag, so a run with other
+    values does not overwrite an existing adapter.
 
     Args:
         sample: Sample name, a-d.
         limit: Number of pairs taken, or None for the whole sample.
+        learning_rate: Learning rate of the run.
+        seed: Seed of the run.
 
     Returns:
-        The sample name, with "-smoke" appended if limit is given.
+        "<sample>-lr<learning rate>-seed<seed>", with "-smoke" after the sample
+        name if limit is given.
 
     Raises:
         Nothing.
     """
-    return f"{sample}-smoke" if limit is not None else sample
+    name = f"{sample}-smoke" if limit is not None else sample
+    return f"{name}-lr{learning_rate}-seed{seed}"
 
 
 def select_columns(
@@ -119,7 +129,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         argv: Arguments without the program name; None means sys.argv[1:].
 
     Returns:
-        Namespace with sample, data_dir, limit (None if not given) and seed.
+        Namespace with sample, data_dir, limit (None if not given),
+        learning_rate and seed.
 
     Raises:
         SystemExit: Arguments are invalid (e.g. --sample missing or not a-d),
@@ -129,6 +140,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--sample", required=True, choices=["a", "b", "c", "d"])
     p.add_argument("--data-dir", default="data/samples")
     p.add_argument("--limit", type=int, help="take only the first N pairs")
+    p.add_argument("--learning-rate", type=float, default=LEARNING_RATE)
     p.add_argument("--seed", type=int, default=SEED)
     return p.parse_args(argv)
 
@@ -143,7 +155,8 @@ if __name__ == "__main__":
     from peft import LoraConfig
     from trl import DPOConfig, DPOTrainer
 
-    tag = run_tag(args.sample, args.limit)
+    tag = run_tag(args.sample, args.limit, args.learning_rate, args.seed)
+    dpo = {**DPO, "learning_rate": args.learning_rate}
     data_path = Path(args.data_dir) / f"{args.sample}.parquet"
     out_dir = Path("checkpoints") / f"dpo-{tag}"
 
@@ -159,8 +172,9 @@ if __name__ == "__main__":
             "data": str(data_path),
             "data_sha256": hashlib.sha256(data_path.read_bytes()).hexdigest(),
             "limit": args.limit,
+            "seed": args.seed,
             "lora": LORA,
-            "dpo": DPO,
+            "dpo": dpo,
         },
     )
 
@@ -173,7 +187,7 @@ if __name__ == "__main__":
             run_name=f"dpo:{tag}",
             report_to="wandb",
             seed=args.seed,
-            **DPO,
+            **dpo,
         ),
         train_dataset=Dataset.from_list(rows),
         peft_config=LoraConfig(**LORA),
