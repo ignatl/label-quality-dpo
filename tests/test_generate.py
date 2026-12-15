@@ -1,3 +1,6 @@
+import multiprocessing
+import time
+
 import pytest
 
 import generate
@@ -108,3 +111,16 @@ def test_hard_exit_flushes_then_exits(monkeypatch, capsys, code):
     generate.hard_exit(code)
     assert calls == [code]
     assert capsys.readouterr().out == "last line"
+
+
+def test_hard_exit_kills_child_processes(monkeypatch):
+    calls: list[int] = []
+    monkeypatch.setattr(generate.os, "_exit", calls.append)
+    child = multiprocessing.get_context("spawn").Process(target=time.sleep, args=(60,))
+    child.start()
+    try:
+        generate.hard_exit(0)
+        assert not child.is_alive()
+        assert calls == [0]
+    finally:
+        child.kill()

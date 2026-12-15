@@ -16,6 +16,7 @@ The output file is written in either case.
 import argparse
 import hashlib
 import json
+import multiprocessing
 import os
 import sys
 from collections import Counter
@@ -196,11 +197,13 @@ def sha256(path: str) -> str:
 
 
 def hard_exit(code: int) -> None:
-    """Flush output and end the process at once.
+    """Kill child processes, flush output and end the process at once.
 
     After vLLM has run, a normal exit can hang while waiting for vLLM's
-    background processes. Call this after run.finish(): the output file and
-    the W&B run are complete by then, so skipping cleanup loses nothing.
+    background processes. os._exit alone leaves them running, and the engine
+    process keeps its GPU memory, so the next script on the same GPU runs out
+    of memory. Call this after run.finish(): the output file and the W&B run
+    are complete by then, so skipping cleanup loses nothing.
 
     Args:
         code: Process exit code.
@@ -211,6 +214,11 @@ def hard_exit(code: int) -> None:
     Raises:
         Nothing.
     """
+    children = multiprocessing.active_children()
+    for child in children:
+        child.kill()
+    for child in children:
+        child.join(timeout=10)
     sys.stdout.flush()
     sys.stderr.flush()
     os._exit(code)
