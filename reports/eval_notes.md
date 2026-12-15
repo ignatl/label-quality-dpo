@@ -66,7 +66,7 @@ Win rate by response length in tokens, without identical responses:
   from the request. Pairs that D won were not read, so this may not be specific to D.
 
 ## Learning rate control: rules set before the runs
-**Cancelled on 2026-12-15, see "Changes after the new judge" below.**
+**Replaced on 2026-12-15 by a shorter control with another judge, see "Short learning rate control" below.**
 
 Written on 2026-12-15, after the judge results of A–D above and before any run with another learning
 rate. The control was not part of the original plan. It was added because no model, including A, is
@@ -225,6 +225,31 @@ Written on 2026-12-15, after the Haiku results of A–D and before any run with 
 - The new models are judged by Haiku against the base model on the same 200 heldout prompts. Both
   seeds are reported.
 - IFEval for A–D stays the secondary metric, as planned.
+
+## Short learning rate control: rules set before the runs
+Written on 2026-12-15, after the section above and before any response was generated with the 2e-5
+adapter. It replaces the cancellation above. The 2e-5 adapter already exists, so the check needs no
+training, and it has to come before the second seed: if 2e-5 is better, the second seed with 5e-6 is
+not needed.
+
+Already known when this was written: the training metrics of both runs of A, and the Haiku win rate of
+A with 5e-6 on the heldout prompts (0.594).
+
+- Candidates: sample A, seed 42, learning rates 5e-6 (`adapter-a:v0`) and 2e-5
+  (`adapter-a-lr2e-05-seed42:v0`). 5e-5 is not trained.
+- Metric: win rate against the base model on the 200 prompts of `eval/dev_prompts.jsonl`, judged by
+  Haiku. The heldout prompts, IFEval and the training metrics are not used for the choice.
+- A learning rate qualifies if its 95% interval is entirely above 0.5 and its responses pass the checks
+  of `eval/generate.py`.
+- If at least one qualifies, the one with the highest win rate is taken; if equal, 5e-6.
+  - If it is 2e-5, B, C and D are trained with it, and all four models are evaluated on the heldout
+    prompts and IFEval. The second seed (43) goes to the best and the worst of these models.
+  - If it is 5e-6, nothing is retrained, and A and C get the second seed (43).
+- If none qualifies, 5e-6 is kept, and A and C get the second seed (43).
+- The choice does not require a significant difference between the two learning rates. The difference,
+  paired by prompt, is reported with its 95% interval.
+- The results of A–D with 5e-6 stay in this report in every case. The dev win rate of the chosen
+  learning rate is biased upwards, so it is not reported as the result; the heldout win rate is.
 
 ## Limitations
 - One seed per model and one generated response per prompt. The two judges disagree on A and D.
