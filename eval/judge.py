@@ -5,13 +5,15 @@ the position is measured on the same pairs. The result is the win rate of the
 candidate against the baseline.
 
 The judge model, its parameters and SYSTEM_PROMPT must stay the same for all
-compared models; otherwise the win rates are not comparable.
+compared models; otherwise the win rates are not comparable. There are two judges:
+gpt (JUDGE below, parallel requests) and haiku (the model and parameters of
+data/judge_pairs.py, Message Batches API). reports/eval_notes.md says which one is used.
 
-Usage:
-    uv run --env-file .env python eval/judge.py \
+Usage (PYTHONPATH is needed for --judge haiku, to import data/judge_pairs.py):
+    PYTHONPATH=data uv run --env-file .env python eval/judge.py --judge haiku \
         --candidate eval/base_generations.jsonl \
         --baseline eval/base05_generations.jsonl \
-        --out eval/judge_base_vs_base05.jsonl
+        --out eval/judge_haiku_base_vs_base05.jsonl
 
 Exits with code 1 if more than MAX_FAILED_SHARE of the pairs have no verdict in
 at least one order. The output file is written in either case.
@@ -27,6 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Literal
 
+from anthropic import Anthropic
 from openai import OpenAI, OpenAIError
 from openai.types.chat import ChatCompletionMessageParam
 from pydantic import BaseModel, ValidationError
@@ -150,6 +153,46 @@ def to_winner(verdict: str, order: str) -> str:
     return "candidate" if (verdict == "1") == (order == ORDERS[0]) else "baseline"
 
 
+def empty_row(
+    prompt: dict[str, Any],
+    candidate: dict[str, Any],
+    baseline: dict[str, Any],
+    order: str,
+    judge: dict[str, Any],
+) -> dict[str, Any]:
+    """Build the output line of one pair in one order before it is judged.
+
+    Args:
+        prompt: Prompt object with id.
+        candidate: Candidate's generation row for this prompt.
+        baseline: Baseline's generation row for this prompt.
+        order: "candidate_first" or "baseline_first".
+        judge: Judge model and parameters, stored in the row.
+
+    Returns:
+        Output line. Identical responses already have a tie; otherwise winner,
+        verdict and explanation are None.
+
+    Raises:
+        KeyError: prompt or a generation row lacks a required key.
+    """
+    identical = candidate["response"] == baseline["response"]
+    return {
+        "id": prompt["id"],
+        "order": order,
+        "candidate_model": candidate["model"],
+        "baseline_model": baseline["model"],
+        "winner": "tie" if identical else None,
+        "verdict": "tie" if identical else None,
+        "explanation": None,
+        "error": None,
+        "identical": identical,
+        "judge": judge,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+    }
+
+
 def judge_one(
     client: OpenAI,
     prompt: dict[str, Any],
@@ -176,22 +219,9 @@ def judge_one(
     Raises:
         KeyError: prompt or a generation row lacks a required key.
     """
-    row: dict[str, Any] = {
-        "id": prompt["id"],
-        "order": order,
-        "candidate_model": candidate["model"],
-        "baseline_model": baseline["model"],
-        "winner": None,
-        "verdict": None,
-        "explanation": None,
-        "error": None,
-        "identical": candidate["response"] == baseline["response"],
-        "judge": JUDGE,
-        "prompt_tokens": 0,
-        "completion_tokens": 0,
-    }
+    row = empty_row(prompt, candidate, baseline, order, JUDGE)
     if row["identical"]:
-        return {**row, "winner": "tie", "verdict": "tie"}
+        return row
 
     pair = [candidate["response"], baseline["response"]]
     first, second = pair if order == ORDERS[0] else reversed(pair)
@@ -217,6 +247,56 @@ def judge_one(
         "verdict": message.parsed.verdict,
         "explanation": message.parsed.explanation,
     }
+
+
+def judge_batch(
+    client: Anthropic,
+    prompts: list[dict[str, Any]],
+    candidate: dict[str, dict[str, Any]],
+    baseline: dict[str, dict[str, Any]],
+    judge: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Judge all pairs in both orders with data/judge_pairs.py and wait for the result.
+
+    Identical responses get a tie without an API call, as in judge_one.
+
+    Args:
+        client: Anthropic client.
+        prompts: Prompt objects with id and context.
+        candidate: Candidate's generation rows by prompt id.
+        baseline: Baseline's generation rows by prompt id.
+        judge: Judge model and parameters, stored in the rows.
+
+    Returns:
+        Output lines as built by judge_one, for every prompt in the order of ORDERS.
+
+    Raises:
+        anthropic.APIError: A batch cannot be created or read.
+        KeyError: The batch has no result for a request.
+    """
+    # Imported here, not at the top: judge_pairs imports this module.
+    from judge_pairs import collect, submit
+
+    rows = [
+        empty_row(p, candidate[p["id"]], baseline[p["id"]], order, judge)
+        for p in prompts
+        for order in ORDERS
+    ]
+    identical = {r["id"] for r in rows if r["identical"]}
+    pairs = [
+        {
+            "id": p["id"],
+            "prompt": p["context"],
+            "chosen": [{"content": candidate[p["id"]]["response"]}],
+            "rejected": [{"content": baseline[p["id"]]["response"]}],
+        }
+        for p in prompts
+        if p["id"] not in identical
+    ]
+    results = {(r["id"], r["order"]): r for r in collect(client, submit(client, pairs))}
+    return [
+        r if r["identical"] else {**r, **results[r["id"], r["order"]]} for r in rows
+    ]
 
 
 def failed_ids(rows: list[dict[str, Any]]) -> list[str]:
@@ -328,13 +408,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         argv: Arguments without the program name; None means sys.argv[1:].
 
     Returns:
-        Namespace with candidate, baseline, prompts and out.
+        Namespace with judge, candidate, baseline, prompts and out.
 
     Raises:
         SystemExit: Arguments are invalid (e.g. --candidate missing), or
             --help was given.
     """
     p = argparse.ArgumentParser()
+    # Required, so that a run cannot use the wrong judge by default.
+    p.add_argument("--judge", required=True, choices=["gpt", "haiku"])
     p.add_argument("--candidate", required=True, help="generations to get a win rate")
     p.add_argument("--baseline", required=True, help="generations to compare against")
     p.add_argument("--prompts", default="eval/heldout_prompts.jsonl")
@@ -352,14 +434,22 @@ if __name__ == "__main__":
     prompt_ids = [p["id"] for p in prompts]
     candidate = load_generations(args.candidate, prompt_ids)
     baseline = load_generations(args.baseline, prompt_ids)
-    client = OpenAI(max_retries=MAX_RETRIES)
+    judge_config = JUDGE
+    if args.judge == "haiku":
+        import judge_pairs
+
+        judge_config = {
+            "model": judge_pairs.MODEL,
+            "effort": judge_pairs.EFFORT,
+            "max_tokens": judge_pairs.MAX_TOKENS,
+        }
 
     run = wandb.init(
         project=os.environ.get("WANDB_PROJECT", "label-quality-dpo"),
         job_type="judge",
         name=f"judge:{Path(args.out).stem}",
         config={
-            "judge": JUDGE,
+            "judge": judge_config,
             "system_prompt": SYSTEM_PROMPT,
             "candidate": args.candidate,
             "candidate_sha256": sha256(args.candidate),
@@ -372,20 +462,24 @@ if __name__ == "__main__":
     )
 
     jobs = [(p, order) for p in prompts for order in ORDERS]
-    with ThreadPoolExecutor(WORKERS) as pool:
-        # map keeps the order of jobs.
-        rows = list(
-            pool.map(
-                lambda job: judge_one(
-                    client,
-                    job[0],
-                    candidate[job[0]["id"]],
-                    baseline[job[0]["id"]],
-                    job[1],
-                ),
-                jobs,
+    if args.judge == "haiku":
+        rows = judge_batch(Anthropic(), prompts, candidate, baseline, judge_config)
+    else:
+        client = OpenAI(max_retries=MAX_RETRIES)
+        with ThreadPoolExecutor(WORKERS) as pool:
+            # map keeps the order of jobs.
+            rows = list(
+                pool.map(
+                    lambda job: judge_one(
+                        client,
+                        job[0],
+                        candidate[job[0]["id"]],
+                        baseline[job[0]["id"]],
+                        job[1],
+                    ),
+                    jobs,
+                )
             )
-        )
 
     with open(args.out, "w") as f:
         for r in rows:

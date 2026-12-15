@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from anthropic import Anthropic
 from openai import OpenAIError
 
 from generate import build_row
@@ -12,6 +13,7 @@ from judge import (
     Judgment,
     build_messages,
     failed_ids,
+    judge_batch,
     judge_one,
     load_generations,
     parse_args,
@@ -168,6 +170,61 @@ def test_judge_one_refusal():
     assert row["prompt_tokens"] == 100
 
 
+def test_judge_batch(monkeypatch):
+    sent = []
+
+    def submit(client, pairs):
+        sent.extend(pairs)
+        return ["batch"]
+
+    def collect(client, batch_ids):
+        assert batch_ids == ["batch"]
+        # The batch returns rows in another order than the prompts.
+        return [
+            {
+                "id": "p1",
+                "order": order,
+                "winner": winner,
+                "verdict": "1",
+                "explanation": "why",
+                "error": None,
+                "identical": False,
+                "prompt_tokens": 100,
+                "completion_tokens": 20,
+            }
+            for order, winner in (
+                ("baseline_first", "baseline"),
+                ("candidate_first", "candidate"),
+            )
+        ]
+
+    monkeypatch.setattr("judge_pairs.submit", submit)
+    monkeypatch.setattr("judge_pairs.collect", collect)
+    client = Anthropic(api_key="unused")
+    prompts = [{**PROMPT, "id": i} for i in ("p0", "p1")]
+    candidate = {"p0": generation("same"), "p1": generation("cand", "model-x")}
+    baseline = {"p0": generation("same"), "p1": generation("base", "model-y")}
+    rows = judge_batch(client, prompts, candidate, baseline, {"model": "j"})
+
+    assert sent == [
+        {
+            "id": "p1",
+            "prompt": PROMPT["context"],
+            "chosen": [{"content": "cand"}],
+            "rejected": [{"content": "base"}],
+        }
+    ]
+    assert [(r["id"], r["order"], r["winner"]) for r in rows] == [
+        ("p0", "candidate_first", "tie"),
+        ("p0", "baseline_first", "tie"),
+        ("p1", "candidate_first", "candidate"),
+        ("p1", "baseline_first", "baseline"),
+    ]
+    assert rows[2]["candidate_model"] == "model-x"
+    assert rows[2]["baseline_model"] == "model-y"
+    assert all(r["judge"] == {"model": "j"} for r in rows)
+
+
 def test_summarize_judge_always_picks_first_position():
     s = summarize(
         pair("a", "candidate", "baseline") + pair("b", "candidate", "baseline")
@@ -230,18 +287,22 @@ def test_load_generations(tmp_path):
 
 
 def test_parse_args():
-    args = parse_args(["--candidate", "c", "--baseline", "b", "--out", "o"])
-    assert (args.candidate, args.baseline, args.out) == ("c", "b", "o")
+    args = parse_args(
+        ["--judge", "haiku", "--candidate", "c", "--baseline", "b", "--out", "o"]
+    )
+    assert (args.judge, args.candidate, args.baseline, args.out) == (
+        "haiku",
+        "c",
+        "b",
+        "o",
+    )
     assert args.prompts == "eval/heldout_prompts.jsonl"
 
 
-@pytest.mark.parametrize("missing", ["--candidate", "--baseline", "--out"])
+@pytest.mark.parametrize("missing", ["--judge", "--candidate", "--baseline", "--out"])
 def test_parse_args_required(missing):
-    argv = [
-        x
-        for a in ("--candidate", "--baseline", "--out")
-        if a != missing
-        for x in (a, "v")
-    ]
+    given = {"--judge": "gpt", "--candidate": "v", "--baseline": "v", "--out": "v"}
+    del given[missing]
+    argv = [x for item in given.items() for x in item]
     with pytest.raises(SystemExit):
         parse_args(argv)
