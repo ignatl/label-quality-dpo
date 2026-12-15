@@ -208,7 +208,18 @@ A 0.625 where its response is longer than base and 0.546 otherwise, B 0.550 and 
 Written on 2026-12-15, after the Haiku results of A–D and before any run with a second seed.
 
 - The learning rate control is cancelled. Its reason was that A did not differ from the base model;
-  judged by Haiku, A is better. The learning rate stays 5e-6, and nothing is retrained with another one.
+  judged by Haiku, A is better. The learning rate stays 5e-6.
+- When the control was cancelled, the run of A with 2e-5 had already finished (`gn1xjxvb`, adapter
+  `adapter-a-lr2e-05-seed42:v0`). The run with 5e-5 (`ojtagyo9`) was stopped before its first step.
+  No responses were generated with the 2e-5 adapter, so there is no judge result for it.
+- Training metrics of the two runs of A, mean over the last 50 steps. The pairs and the seed are the
+  same, so the numbers can be compared. They do not show whether the responses are better.
+
+  | learning rate | loss | rewards/accuracies | rewards/margins |
+  |---|---|---|---|
+  | 5e-6 | 0.648 | 0.623 | 0.189 |
+  | 2e-5 | 0.606 | 0.662 | 0.453 |
+
 - The second seed goes to A (highest win rate) and C (lowest) instead of B and D. The seed is 43,
   everything else is unchanged.
 - The new models are judged by Haiku against the base model on the same 200 heldout prompts. Both
