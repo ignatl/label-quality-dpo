@@ -65,6 +65,31 @@ Win rate by response length in tokens, without identical responses:
 - In 22 pairs that D lost in both orders, the judge often names invented details or drifting away
   from the request. Pairs that D won were not read, so this may not be specific to D.
 
+## Learning rate control: rules set before the runs
+Written on 2026-12-15, after the judge results of A–D above and before any run with another learning
+rate. The control was not part of the original plan. It was added because no model, including A, is
+shown to differ from the base model, so 5e-6 may be too low.
+[Clean First, Align Later](https://arxiv.org/html/2509.23564v2) used 5e-5 with LoRA r 16 and beta 0.1.
+
+- Candidates: sample A, seed 42, learning rates 5e-6 (the existing adapter `adapter-a:v0`), 2e-5 and
+  5e-5. Everything else is unchanged.
+- Metric: win rate against the base model from `eval/judge.py` on the 200 prompts of
+  `eval/dev_prompts.jsonl`. The heldout prompts, IFEval and the training metrics are not used for
+  the choice.
+- A learning rate qualifies if its 95% interval is entirely above 0.5. A model whose responses fail
+  the checks of `eval/generate.py` (e.g. more than 2% truncated) does not qualify.
+- If at least one qualifies, the one with the highest win rate is taken; if equal, the lower one.
+  - If it is 2e-5 or 5e-5, B, C and D are trained with it, and all four models are evaluated on the
+    heldout prompts and IFEval. The second seed then goes to the best and the worst of these new
+    models instead of the 5e-6 B and D.
+  - If it is 5e-6, nothing is retrained, and B and D get the second seed as planned above.
+- If none qualifies, 5e-6 is kept and B and D get the second seed. The conclusion is then that no
+  effect was found for this model and this amount of data.
+- The results of A–D with 5e-6 stay in this report in every case.
+- With three candidates, the chance that at least one interval is above 0.5 by luck is higher than
+  for one. The dev win rate of the chosen model is also biased upwards, so it is not reported as the
+  result; the heldout win rate is.
+
 ## Limitations
 - One seed per model, one judge and one generated response per prompt.
 - 200 prompts: the intervals are about ±6 points wide, so smaller effects are not visible.

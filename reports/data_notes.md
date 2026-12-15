@@ -36,6 +36,14 @@ Then shuffled with seed 42 and the first 200 taken.
 - The file is reproducible: rebuilding with the pinned revision gives the same sha256
   (`ad214a21ae73babcf093cce12346c9fbc379cb5c80ec4c349795255ff92cec20`).
 
+## Dev selection (`eval/dev_prompts.jsonl`)
+Prompts 201–400 of the same shuffled pool, so the filters are the same and no prompt occurs in train
+or in the heldout set. The file is used only to choose the learning rate; the models are compared on
+the heldout prompts.
+
+- domains: general 109, code 39, multilingual 30, stem 22.
+- sha256 `741fc04ab2641f01b795251debf194914f706d6dd74fa23fb63d0680f4b4475b`, the same when rebuilt.
+
 ## Decision
 Before building samples A–D and computing annotator agreement:
 - remove exact duplicates (all fields equal);
