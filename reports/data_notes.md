@@ -113,7 +113,8 @@ multilingual 1261, stem 1071. Within a domain, the first suitable pairs in shuff
 From `data/judge_pairs.py`: `claude-haiku-5-5`, effort low, with the prompt of `eval/judge.py`.
 All 18631 pairs of the pool were judged in both orders (W&B artifact `pair_verdicts`), for $6.72.
 The trained models are compared by another judge, gpt-5.4-mini, so that D does not get an
-advantage from learning the preferences of its own examiner.
+advantage from learning the preferences of its own examiner. Since 2026-12-15 Haiku is also the main
+judge of the models, see [eval_notes.md](eval_notes.md).
 
 - The judge agrees with the annotators in both orders: 11642 pairs (62.5%). D is taken from these.
 - It picks the other response in both orders: 2291 pairs (12.3%).

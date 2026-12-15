@@ -2,9 +2,10 @@
 
 Every pair is judged twice, once in each order, with the prompt of eval/judge.py.
 The response chosen by the annotators is passed as the candidate, so the win rate
-is the agreement of the judge with the annotators. The judge here is not the one
-that compares the trained models: otherwise sample d would teach the preferences
-of its own examiner.
+is the agreement of the judge with the annotators. When the samples were built, the
+trained models were to be compared by another judge, so that sample d does not teach
+the preferences of its own examiner. This judge later became the main one, see
+reports/eval_notes.md.
 
 Usage (PYTHONPATH is needed to import eval/judge.py):
     PYTHONPATH=eval uv run --env-file .env python data/judge_pairs.py submit
