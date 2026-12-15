@@ -251,6 +251,83 @@ A with 5e-6 on the heldout prompts (0.594).
 - The results of A–D with 5e-6 stay in this report in every case. The dev win rate of the chosen
   learning rate is biased upwards, so it is not reported as the result; the heldout win rate is.
 
+### Result: no learning rate qualifies, 5e-6 is kept
+Run on 2026-12-15. Verdicts in `eval/judge_haiku_dev_a_vs_base.jsonl` and
+`eval/judge_haiku_dev_a_lr2e-05_vs_base.jsonl`. No request failed.
+
+| learning rate | W&B run | win rate | 95% interval | wins / ties / losses | identical | position gap | order agreement |
+|---|---|---|---|---|---|---|---|
+| 5e-6 | `rk337d5y` | 0.524 | 0.466–0.580 | 83 / 48 / 69 | 10 | 0.062 | 0.711 |
+| 2e-5 | `lpu70mur` | 0.555 | 0.499–0.611 | 89 / 44 / 67 | 2 | 0.095 | 0.682 |
+
+Responses, 200 per model. All three files pass the checks of `eval/generate.py`:
+
+| model | W&B run | truncated | median tokens | mean tokens | longer than base |
+|---|---|---|---|---|---|
+| base | `hqhmizyo` | 0 | 317 | 368 | |
+| A, 5e-6 | `i81nzt40` | 0 | 379 | 420 | 124 |
+| A, 2e-5 | `61w1fmzz` | 0 | 448.5 | 491 | 145 |
+
+- Both intervals include 0.5, so neither learning rate qualifies. For 2e-5 it is a near miss: the lower
+  bound is 0.49875.
+- The difference 2e-5 minus 5e-6, paired by prompt, is 0.031 (−0.033 to 0.095). It is not shown that
+  one learning rate is better than the other.
+- By the rule, 5e-6 is kept, nothing is retrained, and A and C get the second seed (43).
+- A with 5e-6 is better than the base model on the heldout prompts (0.594, 0.539–0.647), but this is not
+  shown on the dev prompts.
+
+## Second seed for A and C
+Run on 2026-12-15 by the rules in "Changes after the new judge". Training is the same as for seed 42
+except for the seed: same sample files, DPO and LoRA config, learning rate 5e-6. The judge is Haiku,
+on the 200 heldout prompts. Verdicts in `eval/judge_haiku_<x>_seed43_vs_base.jsonl`.
+
+W&B runs for seed 43: training `ppica7ps` (A) and `pamlvha5` (C), responses `u2vrpru7` (A) and
+`yaknphoh` (C). No response is truncated.
+
+| model | seed | W&B run | win rate | 95% interval | wins / ties / losses | failed | position gap | order agreement |
+|---|---|---|---|---|---|---|---|---|
+| A | 42 | `gflk374e` | 0.594 | 0.539–0.647 | 95 / 46 / 59 | 0 | 0.092 | 0.686 |
+| A | 43 | `4uj5f015` | 0.574 | 0.521–0.627 | 91 / 49 / 59 | 1 | 0.103 | 0.635 |
+| C | 42 | `10ewosm0` | 0.525 | 0.471–0.579 | 73 / 61 / 66 | 0 | 0.045 | 0.669 |
+| C | 43 | `9v7yc5ef` | 0.492 | 0.443–0.544 | 64 / 65 / 71 | 0 | 0.120 | 0.607 |
+
+- A is better than the base model with both seeds. C is not shown to differ from it with either seed.
+- The failed pair is `heldout_019` in one order (token limit of the judge).
+
+Differences paired by prompt, on the 199 prompts with a verdict for all four models:
+
+| pair | difference | 95% interval |
+|---|---|---|
+| C − A, seed 42 | −0.074 | −0.132 to −0.018 |
+| C − A, seed 43 | −0.084 | −0.141 to −0.026 |
+| A, seed 43 − seed 42 | −0.023 | −0.079 to 0.034 |
+| C, seed 43 − seed 42 | −0.033 | −0.087 to 0.023 |
+
+- C is worse than A with both seeds. A and C were picked as the highest and the lowest of four models
+  with seed 42, so that difference may be too large. The difference with seed 43 does not have this problem.
+- For neither model is a difference between the seeds shown.
+
+Mean over both seeds, not planned before the run, on the same 199 prompts: A 0.585 (0.540–0.631),
+C 0.506 (0.462–0.551), C − A −0.079 (−0.124 to −0.035). The prompts are resampled, the seeds are not, so
+the intervals do not include the variation between seeds.
+
+## IFEval: A–D against the base model
+Run on 2026-12-15 with `eval/ifeval.py`, seed 42 models, 541 prompts. Results in `eval/ifeval_<x>.jsonl`.
+The metric is `prompt_level_strict_acc`. The interval of the difference is a bootstrap paired by prompt.
+
+| model | W&B run | score | difference from base | 95% interval |
+|---|---|---|---|---|
+| base | | 0.407 | | |
+| A | `7qb2ns8n` | 0.421 | 0.015 | −0.017 to 0.044 |
+| B | `31cypfac` | 0.414 | 0.007 | −0.022 to 0.037 |
+| C | `0kl8pjzy` | 0.409 | 0.002 | −0.024 to 0.026 |
+| D | `amqhl9tv` | 0.431 | 0.024 | −0.009 to 0.057 |
+
+- All intervals include 0, so no model is shown to differ from the base model. This does not contradict
+  the judge.
+- The score of D is computed from its result file: the summary of its W&B run is empty.
+
 ## Limitations
-- One seed per model and one generated response per prompt. The two judges disagree on A and D.
+- Two seeds for A and C, one for B and D, and one generated response per prompt. The two judges
+  disagree on A and D.
 - 200 prompts: the intervals are about ±6 points wide, so smaller effects are not visible.
