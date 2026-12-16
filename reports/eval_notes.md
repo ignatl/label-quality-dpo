@@ -375,6 +375,25 @@ Learning rate:
 - The models trained with 5e-6 (A–D with seed 42, A and C with seed 43) are judged again on the heldout prompts in
   both cases.
 
+### Result: learning rate
+Run on 2026-12-16. The judge with the plain text output passes the check: agreement 0.777 (0.749–0.805) on the 712
+human-labeled pairs, 2 failed, longer minus not longer 0.054 (−0.003 to 0.111), W&B run `gna393d9`; 1.5B against
+0.5B 0.823 (0.775–0.866), W&B run `xmqjtde8`.
+
+Dev prompts, verdicts in `eval/judge_haiku_text_dev_a_vs_base.jsonl` and
+`eval/judge_haiku_text_dev_a_lr2e-05_vs_base.jsonl`. No request failed.
+
+| learning rate | W&B run | win rate | 95% interval | wins / ties / losses | identical | position gap | order agreement |
+|---|---|---|---|---|---|---|---|
+| 5e-6 | `rizylaub` | 0.524 | 0.464–0.583 | 81 / 48 / 71 | 10 | 0.092 | 0.789 |
+| 2e-5 | `xb03zpwa` | 0.537 | 0.477–0.598 | 87 / 42 / 71 | 2 | 0.100 | 0.783 |
+
+- Both intervals include 0.5, so neither learning rate qualifies and 5e-6 is kept.
+- The difference 2e-5 minus 5e-6, paired by prompt, is 0.014 (−0.058 to 0.087). It is not shown that one learning
+  rate is better than the other.
+- By the rules above, nothing is retrained and the second seed stays with A and C. The models trained with 5e-6 are
+  judged again on the heldout prompts.
+
 ## Limitations
 - Two seeds for A and C, one for B and D, and one generated response per prompt. The two judges
   disagree on A and D.
