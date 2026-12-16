@@ -1,6 +1,8 @@
 """Judge the HelpSteer3 pool with Claude, to select the pairs of sample d.
 
-Every pair is judged twice, once in each order, with the prompt of eval/judge.py.
+Every pair is judged twice, once in each order, with the prompt of eval/judge.py
+and one more sentence: the answer is plain text and its last line is the verdict.
+With JSON output some explanations broke off where a quotation mark should follow.
 The response chosen by the annotators is passed as the candidate, so the win rate
 is the agreement of the judge with the annotators. When the samples were built, the
 trained models were to be compared by another judge, so that sample d does not teach
@@ -19,6 +21,7 @@ file is written in either case.
 
 import argparse
 import os
+import re
 import sys
 import time
 from collections import defaultdict
@@ -26,19 +29,17 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Literal
 
-from anthropic import Anthropic, transform_schema
+from anthropic import Anthropic
 from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
 from anthropic.types.messages import MessageBatchIndividualResponse
 from anthropic.types.messages.batch_create_params import Request
 from datasets import Dataset
-from pydantic import ValidationError
 
 from build_samples import VERDICTS, confirmed_ids, load_pool
 from judge import (
     MAX_FAILED_SHARE,
     ORDERS,
     SYSTEM_PROMPT,
-    Judgment,
     build_messages,
     failed_ids,
     summarize,
@@ -48,6 +49,14 @@ from judge import (
 MODEL = "claude-haiku-5-5"
 EFFORT: Literal["low"] = "low"
 MAX_TOKENS = 4096  # includes thinking tokens
+# SYSTEM_PROMPT itself stays as it is: the gpt judge uses it with a JSON schema.
+# The annotation is for mypy: it cannot infer the type because of the circular import.
+HAIKU_SYSTEM_PROMPT: str = (
+    SYSTEM_PROMPT
+    + "\n\nWrite plain text and make the last line exactly Verdict: 1, Verdict: 2 or "
+    "Verdict: tie, with nothing else on that line."
+)
+VERDICT_LINE = re.compile(r"(?:\*\*)?Verdict: (1|2|tie)(?:\*\*)?")
 # Batch prices in USD per 1M tokens, half of the standard ones (2026-12-10).
 INPUT_PRICE = 0.05
 OUTPUT_PRICE = 0.25
@@ -74,24 +83,24 @@ def build_request(pair: dict[str, Any], order: str) -> Request:
     responses = [pair["chosen"][0]["content"], pair["rejected"][0]["content"]]
     if order != ORDERS[0]:
         responses.reverse()
-    system, user = build_messages(pair["prompt"], *responses)
+    _, user = build_messages(pair["prompt"], *responses)
     return Request(
         custom_id=f"{pair['id']}-{order}",
         params=MessageCreateParamsNonStreaming(
             model=MODEL,
             max_tokens=MAX_TOKENS,
-            system=str(system["content"]),
+            system=HAIKU_SYSTEM_PROMPT,
             messages=[{"role": "user", "content": str(user["content"])}],
-            output_config={
-                "effort": EFFORT,
-                "format": {"type": "json_schema", "schema": transform_schema(Judgment)},
-            },
+            output_config={"effort": EFFORT},
         ),
     )
 
 
 def parse_result(response: MessageBatchIndividualResponse) -> dict[str, Any]:
     """Convert one batch result to an output row.
+
+    The verdict is read from the last non-empty line, the explanation is everything
+    before it. A response without one of them does not raise: the row gets an error.
 
     Args:
         response: Result of a request built by build_request.
@@ -126,20 +135,23 @@ def parse_result(response: MessageBatchIndividualResponse) -> dict[str, Any]:
     message = result.message
     row["prompt_tokens"] = message.usage.input_tokens
     row["completion_tokens"] = message.usage.output_tokens
-    # A refusal or a cut-off response may not match the schema.
+    # A refusal or a cut-off response has no verdict to rely on.
     if message.stop_reason != "end_turn":
         return {**row, "error": f"stop_reason: {message.stop_reason}"}
     # Thinking blocks can come before the text.
     text = "".join(b.text for b in message.content if b.type == "text")
-    try:
-        judgment = Judgment.model_validate_json(text)
-    except ValidationError as e:
-        return {**row, "error": f"ValidationError: {e}"}
+    explanation, _, last_line = text.strip().rpartition("\n")
+    match = VERDICT_LINE.fullmatch(last_line.strip())
+    if match is None:
+        return {**row, "error": f"no verdict, last line: {last_line!r}"}
+    explanation = explanation.strip()
+    if not explanation:
+        return {**row, "error": "no explanation"}
     return {
         **row,
-        "winner": to_winner(judgment.verdict, order),
-        "verdict": judgment.verdict,
-        "explanation": judgment.explanation,
+        "winner": to_winner(match[1], order),
+        "verdict": match[1],
+        "explanation": explanation,
     }
 
 
@@ -301,7 +313,7 @@ if __name__ == "__main__":
             "model": MODEL,
             "effort": EFFORT,
             "max_tokens": MAX_TOKENS,
-            "system_prompt": SYSTEM_PROMPT,
+            "system_prompt": HAIKU_SYSTEM_PROMPT,
             "batch_ids": args.batch_ids,
             "out": args.out,
         },

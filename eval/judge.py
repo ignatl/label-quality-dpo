@@ -4,10 +4,11 @@ Every pair of responses is judged twice, once in each order, so the effect of
 the position is measured on the same pairs. The result is the win rate of the
 candidate against the baseline.
 
-The judge model, its parameters and SYSTEM_PROMPT must stay the same for all
+The judge model, its parameters and system prompt must stay the same for all
 compared models; otherwise the win rates are not comparable. There are two judges:
-gpt (JUDGE below, parallel requests) and haiku (the model and parameters of
-data/judge_pairs.py, Message Batches API). reports/eval_notes.md says which one is used.
+gpt (JUDGE and SYSTEM_PROMPT below, parallel requests) and haiku (the model, parameters
+and system prompt of data/judge_pairs.py, Message Batches API). reports/eval_notes.md
+says which one is used.
 
 Usage (PYTHONPATH is needed for --judge haiku, to import data/judge_pairs.py):
     PYTHONPATH=data uv run --env-file .env python eval/judge.py --judge haiku \
@@ -66,6 +67,8 @@ First write a short explanation (2-4 sentences, in English) that names the diffe
 ORDERS = ("candidate_first", "baseline_first")
 SCORES = {"candidate": 1.0, "tie": 0.5, "baseline": 0.0}
 MAX_FAILED_SHARE = 0.02
+# Last characters of a complete explanation: punctuation, closing brackets, quotes.
+EXPLANATION_ENDS = tuple(".!?)]}\"'”’»")
 WORKERS = 16
 MAX_RETRIES = 8  # the client retries 429, 5xx and connection errors with backoff
 BOOTSTRAP_SAMPLES = 10_000
@@ -314,6 +317,22 @@ def failed_ids(rows: list[dict[str, Any]]) -> list[str]:
     return sorted({r["id"] for r in rows if r["error"] is not None})
 
 
+def is_cut(explanation: str) -> bool:
+    """Check whether an explanation breaks off before its end.
+
+    Args:
+        explanation: Explanation of a verdict.
+
+    Returns:
+        True if the last character, without trailing whitespace, is not a final
+        punctuation mark, a closing bracket or a quotation mark.
+
+    Raises:
+        Nothing.
+    """
+    return not explanation.rstrip().endswith(EXPLANATION_ENDS)
+
+
 def bootstrap_ci(scores: list[float]) -> tuple[float, float]:
     """Compute a 95% percentile bootstrap interval of the mean.
 
@@ -340,7 +359,8 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
     A verdict scores 1 if the candidate wins, 0.5 for a tie, 0 if the baseline
     wins. The score of a pair is the mean over both orders. Failed pairs are
-    excluded from everything except the counts and token sums.
+    excluded from everything except the counts and token sums. Verdicts whose
+    explanation breaks off are only counted, not excluded.
 
     Args:
         rows: Output lines as built by judge_one, both orders for every pair.
@@ -348,6 +368,8 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     Returns:
         Dict with keys
         pairs, failed, identical: pair counts;
+        cut_explanations: number of verdicts whose explanation breaks off, see
+        is_cut; rows without an explanation are not counted;
         prompt_tokens, completion_tokens: sums over all requests;
         and, if at least one pair did not fail,
         win_rate: mean pair score, with win_rate_low and win_rate_high (95%);
@@ -372,6 +394,9 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "pairs": len({r["id"] for r in rows}),
         "failed": len(failed),
         "identical": len(identical),
+        "cut_explanations": sum(
+            r["explanation"] is not None and is_cut(r["explanation"]) for r in rows
+        ),
         "prompt_tokens": sum(r["prompt_tokens"] for r in rows),
         "completion_tokens": sum(r["completion_tokens"] for r in rows),
     }
@@ -435,6 +460,7 @@ if __name__ == "__main__":
     candidate = load_generations(args.candidate, prompt_ids)
     baseline = load_generations(args.baseline, prompt_ids)
     judge_config = JUDGE
+    system_prompt = SYSTEM_PROMPT
     if args.judge == "haiku":
         import judge_pairs
 
@@ -443,6 +469,7 @@ if __name__ == "__main__":
             "effort": judge_pairs.EFFORT,
             "max_tokens": judge_pairs.MAX_TOKENS,
         }
+        system_prompt = judge_pairs.HAIKU_SYSTEM_PROMPT
 
     run = wandb.init(
         project=os.environ.get("WANDB_PROJECT", "label-quality-dpo"),
@@ -450,7 +477,7 @@ if __name__ == "__main__":
         name=f"judge:{Path(args.out).stem}",
         config={
             "judge": judge_config,
-            "system_prompt": SYSTEM_PROMPT,
+            "system_prompt": system_prompt,
             "candidate": args.candidate,
             "candidate_sha256": sha256(args.candidate),
             "baseline": args.baseline,
