@@ -13,6 +13,7 @@ from judge import (
     Judgment,
     build_messages,
     failed_ids,
+    is_cut,
     judge_batch,
     judge_one,
     load_generations,
@@ -65,6 +66,7 @@ def pair(i, first_order_winner, second_order_winner, **extra):
             "id": i,
             "order": order,
             "winner": winner,
+            "explanation": "why.",
             "error": None,
             "identical": False,
             "prompt_tokens": 10,
@@ -274,6 +276,34 @@ def test_summarize_all_failed():
     s = summarize(pair("a", None, None, error="x"))
     assert (s["pairs"], s["failed"]) == (1, 1)
     assert "win_rate" not in s
+
+
+@pytest.mark.parametrize(
+    ("explanation", "cut"),
+    [
+        ("Response 1 is correct.", False),
+        ("Response 1 is correct. \n", False),
+        ("Is it correct?", False),
+        ("Response 1 is correct (mostly)", False),
+        ('It says "yes"', False),
+        ("It says “yes”", False),
+        ("Response 2 says ", True),
+        ("Response 2 is wrong (", True),
+        ("Response 2 is wrong,", True),
+        ("", True),
+    ],
+)
+def test_is_cut(explanation, cut):
+    assert is_cut(explanation) is cut
+
+
+def test_summarize_counts_cut_explanations():
+    rows = pair("a", "candidate", "candidate", explanation="It says")
+    rows += pair("b", "baseline", "baseline")
+    rows += pair("c", "tie", "tie", identical=True, explanation=None)
+    s = summarize(rows)
+    assert s["cut_explanations"] == 2  # verdicts, not pairs
+    assert (s["failed"], s["win_rate"]) == (0, 0.5)  # they are not excluded
 
 
 def test_load_generations(tmp_path):

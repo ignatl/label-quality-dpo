@@ -1,10 +1,17 @@
-import json
 from typing import Any
 
 import pytest
 from anthropic.types.messages import MessageBatchIndividualResponse
 
-from judge_pairs import agreement_by, build_request, cost, parse_args, parse_result
+from judge import SYSTEM_PROMPT
+from judge_pairs import (
+    HAIKU_SYSTEM_PROMPT,
+    agreement_by,
+    build_request,
+    cost,
+    parse_args,
+    parse_result,
+)
 
 PAIR: dict[str, Any] = {
     "id": "0123456789abcdef",
@@ -40,7 +47,7 @@ def succeeded(text, stop_reason="end_turn"):
 
 
 def verdict(value):
-    return succeeded(json.dumps({"explanation": "because", "verdict": value}))
+    return succeeded(f"because\n\nVerdict: {value}")
 
 
 @pytest.mark.parametrize(
@@ -56,6 +63,13 @@ def test_build_request_order(order, first, second):
     (message,) = request["params"]["messages"]
     assert f"<response_1>\n{first}\n</response_1>" in message["content"]
     assert f"<response_2>\n{second}\n</response_2>" in message["content"]
+
+
+def test_build_request_asks_for_plain_text():
+    params = build_request(PAIR, "candidate_first")["params"]
+    assert params["system"] == HAIKU_SYSTEM_PROMPT
+    assert HAIKU_SYSTEM_PROMPT.startswith(SYSTEM_PROMPT)
+    assert params["output_config"] == {"effort": "low"}  # no JSON schema
 
 
 def test_build_request_does_not_change_pair():
@@ -86,11 +100,36 @@ def test_parse_result_winner(value, order, winner):
 
 
 @pytest.mark.parametrize(
+    ("text", "value", "explanation"),
+    [
+        ('It says "yes" and "no".\nVerdict: 2', "2", 'It says "yes" and "no".'),
+        ("Because.\n\n**Verdict: 1**", "1", "Because."),
+        ("Because.\n\nVerdict: tie  \n\n", "tie", "Because."),
+        ("First.\n\nSecond.\nVerdict: 1", "1", "First.\n\nSecond."),
+        (
+            "Verdict: 1 is tempting.\nVerdict: 1\nBut no.\nVerdict: 2",
+            "2",
+            "Verdict: 1 is tempting.\nVerdict: 1\nBut no.",
+        ),
+    ],
+)
+def test_parse_result_text(text, value, explanation):
+    row = parse_result(make_response(succeeded(text)))
+    assert (row["verdict"], row["explanation"]) == (value, explanation)
+    assert row["error"] is None
+
+
+@pytest.mark.parametrize(
     ("result", "error"),
     [
         (succeeded(None, "refusal"), "stop_reason: refusal"),
-        (succeeded('{"explanation": "bec', "max_tokens"), "stop_reason: max_tokens"),
-        (succeeded("not json"), "ValidationError"),
+        (succeeded("bec", "max_tokens"), "stop_reason: max_tokens"),
+        (succeeded(None), "no verdict"),
+        (succeeded("Because."), "no verdict, last line: 'Because.'"),
+        (succeeded("Because.\nVerdict: 3"), "no verdict"),
+        (succeeded("Because. Verdict: 1"), "no verdict"),
+        (succeeded("Verdict: 1\nBecause."), "no verdict"),
+        (succeeded("Verdict: 1"), "no explanation"),
         ({"type": "expired"}, "expired"),
         ({"type": "canceled"}, "canceled"),
         (
@@ -108,7 +147,7 @@ def test_parse_result_winner(value, order, winner):
 )
 def test_parse_result_without_verdict(result, error):
     row = parse_result(make_response(result))
-    assert row["winner"] is None
+    assert (row["winner"], row["verdict"], row["explanation"]) == (None, None, None)
     assert row["error"].startswith(error)
 
 
