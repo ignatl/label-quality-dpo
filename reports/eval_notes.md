@@ -394,19 +394,72 @@ Dev prompts, verdicts in `eval/judge_haiku_text_dev_a_vs_base.jsonl` and
 - By the rules above, nothing is retrained and the second seed stays with A and C. The models trained with 5e-6 are
   judged again on the heldout prompts.
 
+### Result: A–D on the heldout prompts
+Run on 2026-12-16 with the plain text output of Haiku. The responses are the same as before. Verdicts in
+`eval/judge_haiku_text_<x>_vs_base.jsonl` and `eval/judge_haiku_text_<x>_seed43_vs_base.jsonl`. The last column is the
+win rate from the earlier Haiku runs with JSON output.
+
+| model | seed | W&B run | win rate | 95% interval | wins / ties / losses | identical | failed | position gap | order agreement | old win rate |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A | 42 | `cpy6w3uw` | 0.599 | 0.540–0.657 | 97 / 44 / 58 | 6 | 1 | 0.098 | 0.808 | 0.594 |
+| B | 42 | `ohqpy3ym` | 0.540 | 0.481–0.599 | 85 / 45 / 69 | 5 | 1 | 0.050 | 0.784 | 0.537 |
+| C | 42 | `ll89r403` | 0.530 | 0.475–0.584 | 75 / 65 / 59 | 19 | 1 | 0.116 | 0.689 | 0.525 |
+| D | 42 | `c1mund40` | 0.579 | 0.520–0.637 | 92 / 46 / 61 | 4 | 1 | 0.093 | 0.779 | 0.569 |
+| A | 43 | `x0wqyxr4` | 0.589 | 0.531–0.647 | 93 / 51 / 55 | 7 | 1 | 0.118 | 0.755 | 0.574 |
+| C | 43 | `uw93x5lz` | 0.496 | 0.441–0.552 | 68 / 63 / 69 | 17 | 0 | 0.098 | 0.760 | 0.492 |
+
+- The failed pair is `heldout_102` in all five runs, each time in one order (refusal of the judge).
+- 17 of 2279 explanations are flagged as breaking off (0.7%; 89 of 2283 in the earlier runs). All 17 were read and none
+  of them breaks off: the text is complete and ends with a repeated verdict line, which matches the final verdict.
+
+Differences paired by prompt, seed 42, on the 199 prompts with a verdict for all four models. The intervals are not
+corrected for six comparisons:
+
+| pair | difference | 95% interval |
+|---|---|---|
+| B − A | −0.059 | −0.122 to 0.006 |
+| C − A | −0.069 | −0.137 to −0.003 |
+| D − A | −0.020 | −0.085 to 0.046 |
+| C − B | −0.010 | −0.083 to 0.062 |
+| D − B | 0.039 | −0.028 to 0.106 |
+| D − C | 0.049 | −0.015 to 0.113 |
+
+Two seeds, on the 199 prompts with a verdict in all four runs of A and C (the same prompts as above):
+
+| pair | difference | 95% interval |
+|---|---|---|
+| C − A, seed 42 | −0.069 | −0.137 to −0.003 |
+| C − A, seed 43 | −0.090 | −0.160 to −0.023 |
+| A, seed 43 − seed 42 | −0.010 | −0.069 to 0.050 |
+| C, seed 43 − seed 42 | −0.031 | −0.089 to 0.026 |
+
+Mean over both seeds on the same prompts: A 0.594 (0.545–0.644), C 0.514 (0.467–0.561), C − A −0.080 (−0.135 to
+−0.023). The prompts are resampled, the seeds are not, so the intervals do not include the variation between seeds.
+
+- A is better than the base model with both seeds. D is better with its only seed, 42. B (seed 42) and C (both seeds)
+  are not shown to differ from it.
+- C is worse than A with both seeds. With seed 42 the upper bound is close to 0 (−0.0025). No other difference between
+  two models is shown, and neither is a difference between the seeds of A or of C.
+- No conclusion changed compared with the earlier Haiku runs.
+- The pairs of sample D were selected with the verdicts of the earlier Haiku judge, so the result of D may be too high.
+  gpt-5.4-mini gives 0.443 for D.
+
 ## Limitations
 - Two seeds for A and C, one for B and D, and one generated response per prompt. The two judges
   disagree on A and D.
 - 200 prompts: the intervals are about ±6 points wide, so smaller effects are not visible.
-- Haiku's explanation breaks off in 89 of 2283 verdicts on A–D (3.9%), found by a missing final punctuation mark.
-  In the 26 cases that were read the text stops where a quotation mark should follow, so the model probably does not
-  escape the quote in the JSON output, which closes the string. The verdict is then given without the full
-  explanation. On the human-labeled pairs the agreement is 0.597 for the 49 pairs with such a verdict and 0.781 for
-  the others. gpt-5.4-mini has no such cases.
-- Without the pairs where an explanation breaks off, A is still better than the base model with both seeds, and D is
-  too. C − A is −0.047 (−0.109 to 0.017, 175 prompts) with seed 42, so it is no longer shown, and −0.096 (−0.159 to
-  −0.032, 171 prompts) with seed 43. The mean over both seeds is −0.072 (−0.127 to −0.020, 152 prompts). This check
-  was made after seeing the results; the tables above include all verdicts.
+- In the earlier Haiku runs with JSON output the explanation breaks off in 89 of 2283 verdicts on A–D (3.9%), found by
+  a missing final punctuation mark. In the 26 cases that were read the text stops where a quotation mark should follow,
+  so the model probably does not escape the quote in the JSON output, which closes the string. The verdict is then given
+  without the full explanation. On the human-labeled pairs the agreement is 0.597 for the 49 pairs with such a verdict
+  and 0.781 for the others. gpt-5.4-mini has no such cases. In the new runs with plain text output, 17 of 2279
+  explanations on the heldout prompts are flagged and none of them breaks off.
+- In the earlier Haiku runs, without the pairs where an explanation breaks off, A is still better than the base model
+  with both seeds, and D is too. C − A is −0.047 (−0.109 to 0.017, 175 prompts) with seed 42, so it is no longer shown,
+  and −0.096 (−0.159 to −0.032, 171 prompts) with seed 43. The mean over both seeds is −0.072 (−0.127 to −0.020, 152
+  prompts). This check was made after seeing the results; the tables of the earlier Haiku runs include all verdicts.
 - The verdicts that selected the pairs of sample D have the same defect: 1959 of 37177 (5.3%). In D itself 293 of 8000
   pairs (3.7%) have at least one such verdict. Their labels are those of the annotators, as in the rest of D.
-- A fix of the judge and a new run of the Haiku comparisons are planned, see "Judge fix: rules set before the runs".
+- In the new runs C − A with seed 42 only just excludes 0: the upper bound of the interval is −0.0025.
+- The judge was fixed and the Haiku comparisons were run again. The final win rates are in "Result: A–D on the heldout
+  prompts".

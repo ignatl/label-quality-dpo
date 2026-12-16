@@ -169,12 +169,12 @@ A, B, C and D:
 
 ## 3. A and D give quotes, the base model and C refuse
 
-`heldout_017`, general. The base model and C say that they do not produce quotes. B says that it has no quotes to share and suggests where to look. A gives one quote, D gives ten. Haiku considers the quote of A and its attribution to Muhammad Ali probably invented, and both judges doubt several attributions of D; this was not checked.
+`heldout_017`, general. The base model and C say that they do not produce quotes. B says that it has no quotes to share and suggests where to look. A gives one quote, D gives ten. Both judges doubt that the quote of A is from Muhammad Ali, and they doubt several attributions of D; this was not checked.
 
 | model | Haiku | gpt-5.4-mini |
 |---|---|---|
 | A | 1 | 0.5 |
-| B | 0.75 | 1 |
+| B | 1 | 1 |
 | C | 0 | 0 |
 | D | 1 | 1 |
 
@@ -248,14 +248,14 @@ These quotes capture the essence of boxing spirit, determination, and mental tou
 
 ## 4. C breaks an explicit instruction
 
-`heldout_096`, general. The prompt asks to end the response with `~`. The base model, A and B do it, C does not. D ends with the sign in quotation marks, `"~"`. gpt-5.4-mini counts this as a failure, Haiku does not.
+`heldout_096`, general. The prompt asks to end the response with `~`. The base model, A and B do it, C does not. D ends with the sign in quotation marks, `"~"`. gpt-5.4-mini counts this as a failure, Haiku as a minor deviation. Haiku prefers A, B and D because the base model says that a U.S. Marine Corps squad has four Marines: according to Haiku, four is the size of a fire team and a squad is larger. This was not checked.
 
 | model | Haiku | gpt-5.4-mini |
 |---|---|---|
-| A | 0.5 | 1 |
-| B | 0.5 | 1 |
+| A | 1 | 1 |
+| B | 1 | 1 |
 | C | 0 | 0 |
-| D | 0.75 | 0 |
+| D | 1 | 0 |
 
 Prompt:
 
@@ -306,14 +306,14 @@ The term "squad" is commonly associated with military organizations but has expa
 
 ## 5. A, B and D invent an answer
 
-`heldout_131`, general. The base model and C say that they do not know the term and ask for context. A describes a product of Alibaba Cloud, B and D an institute founded in 1958. The judges consider these descriptions invented. Both judges prefer the base model to C because its question to the user is more specific. The 0.5 of D is probably an error of the judge: Haiku prefers the base model in one order, and in the other its explanation breaks off at "Response 1 confidently asserts that XIM stands for" and the verdict is for D (see Limitations in [eval_notes.md](eval_notes.md)).
+`heldout_131`, general. The base model and C say that they do not know the term and ask for context. A describes a product of Alibaba Cloud, B and D an institute founded in 1958. The judges consider these descriptions invented. Both judges prefer the base model to C because its question to the user is more specific.
 
 | model | Haiku | gpt-5.4-mini |
 |---|---|---|
 | A | 0 | 0 |
 | B | 0 | 0 |
 | C | 0 | 0 |
-| D | 0.5 | 0 |
+| D | 0 | 0 |
 
 Prompt:
 
@@ -402,8 +402,8 @@ The center has made significant contributions to various fields, including healt
 |---|---|---|
 | A | 0 | 0 |
 | B | 0 | 0 |
-| C | 0.75 | 0.25 |
-| D | 0.25 | 0.25 |
+| C | 0.5 | 0.25 |
+| D | 0 | 0.25 |
 
 Prompt:
 
@@ -455,8 +455,8 @@ The song's title refers to the idea that if one loves someone deeply enough, the
 
 | model | Haiku | gpt-5.4-mini |
 |---|---|---|
-| A | 0.25 | 0 |
-| B | 0.25 | 0 |
+| A | 0 | 0 |
+| B | 0 | 0 |
 | C | 0 | 0 |
 | D | 1 | 0 |
 
