@@ -327,7 +327,67 @@ The metric is `prompt_level_strict_acc`. The interval of the difference is a boo
   the judge.
 - The score of D is computed from its result file: the summary of its W&B run is empty.
 
+## Judge fix: rules set before the runs
+Written on 2026-12-16, before any request to Haiku with the new output format. The reason is the defect
+described in Limitations: some of Haiku's explanations break off, and the verdict is given without the full
+explanation.
+
+Already known when this was written:
+
+- all results above, including the near miss of 2e-5 on the dev prompts (lower bound 0.49875);
+- the results without the pairs where an explanation breaks off, see Limitations. C − A with seed 42 is then no
+  longer shown.
+
+What changes:
+
+- Haiku writes plain text instead of JSON. The last line is the verdict: `Verdict: 1`, `Verdict: 2` or
+  `Verdict: tie`. One sentence about this format is added to the system prompt. A response without a verdict or
+  without an explanation counts as failed.
+- The model, the effort, the criteria, the rest of the prompt, the prompts of the comparisons and the responses of
+  the models stay the same.
+- Explanations that break off are counted in every run. Their verdicts are not removed.
+
+Pilot:
+
+- 200 pairs of the training pool, only to check the format. The format can be changed after the pilot, but not
+  after the check below has started. The agreement with the annotators on these pairs is not used for any decision.
+
+Check of the judge, with the same conditions as before:
+
+- On the 712 human-labeled pairs the agreement is at least 0.70, and on pairs where the chosen response is longer
+  it is not significantly lower than on the other pairs, i.e. the 95% interval of the difference is not entirely
+  below 0.
+- For 1.5B against 0.5B the 95% interval of the win rate is entirely above 0.5.
+- If any of these conditions is not met, the work stops and the other comparisons are not run.
+- If all are met, the new win rates are the final ones, whatever they are. The old ones stay in this report. Old
+  and new verdicts are not mixed in one comparison.
+
+Learning rate:
+
+- The choice is made again by the rule of "Short learning rate control", with new verdicts on the same dev
+  responses. A learning rate qualifies if its 95% interval is entirely above 0.5. Among those that qualify, the one
+  with the highest win rate is taken; if equal, 5e-6. If none qualifies, 5e-6 is kept.
+- The decision is written here before the new judge sees any heldout response of A–D.
+- If it is 5e-6, nothing is retrained. The second seed stays with A and C, even if the new judge gives the highest
+  and the lowest win rate to other models.
+- If it is 2e-5, B, C and D are trained with it, and all four models are evaluated on the heldout prompts and
+  IFEval. Then the best and the worst of these four models by heldout win rate get the second seed (43).
+- The models trained with 5e-6 (A–D with seed 42, A and C with seed 43) are judged again on the heldout prompts in
+  both cases.
+
 ## Limitations
 - Two seeds for A and C, one for B and D, and one generated response per prompt. The two judges
   disagree on A and D.
 - 200 prompts: the intervals are about ±6 points wide, so smaller effects are not visible.
+- Haiku's explanation breaks off in 89 of 2283 verdicts on A–D (3.9%), found by a missing final punctuation mark.
+  In the 26 cases that were read the text stops where a quotation mark should follow, so the model probably does not
+  escape the quote in the JSON output, which closes the string. The verdict is then given without the full
+  explanation. On the human-labeled pairs the agreement is 0.597 for the 49 pairs with such a verdict and 0.781 for
+  the others. gpt-5.4-mini has no such cases.
+- Without the pairs where an explanation breaks off, A is still better than the base model with both seeds, and D is
+  too. C − A is −0.047 (−0.109 to 0.017, 175 prompts) with seed 42, so it is no longer shown, and −0.096 (−0.159 to
+  −0.032, 171 prompts) with seed 43. The mean over both seeds is −0.072 (−0.127 to −0.020, 152 prompts). This check
+  was made after seeing the results; the tables above include all verdicts.
+- The verdicts that selected the pairs of sample D have the same defect: 1959 of 37177 (5.3%). In D itself 293 of 8000
+  pairs (3.7%) have at least one such verdict. Their labels are those of the annotators, as in the rest of D.
+- A fix of the judge and a new run of the Haiku comparisons are planned, see "Judge fix: rules set before the runs".
