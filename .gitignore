@@ -3,6 +3,7 @@
 __pycache__/
 .env
 *.parquet
+data/samples/*.jsonl
 checkpoints/
 wandb/
 plan.md
