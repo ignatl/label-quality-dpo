@@ -156,7 +156,7 @@ def draw(
 
 if __name__ == "__main__":
     haiku = {
-        x: pair_scores(load_prompts(f"eval/judge_haiku_{x}_vs_base.jsonl"))
+        x: pair_scores(load_prompts(f"eval/judge_haiku_text_{x}_vs_base.jsonl"))
         for x in ("a", "a_seed43", "b", "c", "c_seed43", "d")
     }
     gpt = {
