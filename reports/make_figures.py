@@ -17,7 +17,7 @@ matplotlib.use("Agg")  # writes files, no window
 import matplotlib.pyplot as plt
 
 from generate import load_prompts
-from judge import bootstrap_ci
+from judge_common import bootstrap_ci
 from judge_human_check import pair_scores
 
 OUT = Path("reports/figures")

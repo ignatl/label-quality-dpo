@@ -7,7 +7,7 @@ this agreement by domain, preference strength and response length.
 
 Usage (PYTHONPATH is needed to import the scripts in data/):
     PYTHONPATH=data uv run python eval/judge_human_check.py build
-    PYTHONPATH=data uv run --env-file .env python eval/judge.py --judge haiku \
+    uv run --env-file .env python eval/judge.py --judge haiku \
         --prompts eval/human_prompts.jsonl --candidate eval/human_chosen.jsonl \
         --baseline eval/human_rejected.jsonl --out eval/judge_haiku_human.jsonl
     PYTHONPATH=data uv run python eval/judge_human_check.py report \
@@ -22,7 +22,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from generate import build_row, load_prompts
-from judge import BOOTSTRAP_SAMPLES, SCORES, SEED, bootstrap_ci, failed_ids
+from judge_common import BOOTSTRAP_SAMPLES, SCORES, SEED, bootstrap_ci, failed_ids
 from make_heldout import key
 
 PROMPTS = "eval/human_prompts.jsonl"
