@@ -444,6 +444,34 @@ Mean over both seeds on the same prompts: A 0.594 (0.545–0.644), C 0.514 (0.46
 - The pairs of sample D were selected with the verdicts of the earlier Haiku judge, so the result of D may be too high.
   gpt-5.4-mini gives 0.443 for D.
 
+## Blind check of the judges by hand
+Run on 2026-12-19 with `eval/blind_check.py`. The check was not part of the rules above. Its design was fixed before
+any pair was rated.
+
+- One rater, the author. The pairs are A (seed 42) against the base model on the heldout prompts, without the seven
+  prompts of [examples.md](examples.md) (the models are named there), identical responses, pairs longer than 8000
+  characters and multilingual prompts other than English and Russian.
+- The pairs are split into three groups by the two judges: they prefer different models, one of them has no
+  preference, both prefer the same model. Pairs where neither judge has a preference are left out. 10 pairs were drawn
+  from each group (the first group has only 10), 30 in total. The sheet shows no model names, prompt ids or groups;
+  the pairs are shuffled and A is shown first in 15 of them.
+- The agreement of a judge on a pair is its mean score for the rater's choice over both orders, as in the check against
+  human labels. Pairs that the rater marked as a tie are left out. The total is weighted by the size of the groups in
+  the pool (10, 39 and 57 pairs), and the interval is a bootstrap within the groups.
+- Rating stopped after the first 15 pairs of the shuffled sheet because many pairs were hard to judge. The rater
+  preferred A in 7, the base model in 2 and neither in 6, so 9 pairs are used.
+
+| judge | agreement | 95% interval | different models | no preference | same model |
+|---|---|---|---|---|---|
+| Haiku | 0.743 | 0.474–1.000 | 1.000 (2) | 0.667 (3) | 0.750 (4) |
+| gpt-5.4-mini | 0.587 | 0.318–0.722 | 0.000 (2) | 0.500 (3) | 0.750 (4) |
+| Haiku − gpt-5.4-mini | 0.156 | −0.090 to 0.278 | | | |
+
+The group columns give the agreement and, in brackets, the number of pairs used.
+
+- It is not shown which judge agrees more with the rater: the interval of the difference includes 0.
+- In both rated pairs where the judges prefer different models, the rater agrees with Haiku.
+
 ## Limitations
 - Two seeds for A and C, one for B and D, and one generated response per prompt. The two judges
   disagree on A and D.

@@ -1,0 +1,30 @@
+{"number": 1, "id": "heldout_143", "group": "one judge has no preference", "pool": 39, "order": "candidate_first"}
+{"number": 2, "id": "heldout_074", "group": "one judge has no preference", "pool": 39, "order": "baseline_first"}
+{"number": 3, "id": "heldout_043", "group": "judges prefer different models", "pool": 10, "order": "candidate_first"}
+{"number": 4, "id": "heldout_147", "group": "one judge has no preference", "pool": 39, "order": "baseline_first"}
+{"number": 5, "id": "heldout_039", "group": "judges prefer the same model", "pool": 57, "order": "candidate_first"}
+{"number": 6, "id": "heldout_042", "group": "judges prefer different models", "pool": 10, "order": "candidate_first"}
+{"number": 7, "id": "heldout_175", "group": "one judge has no preference", "pool": 39, "order": "baseline_first"}
+{"number": 8, "id": "heldout_108", "group": "judges prefer the same model", "pool": 57, "order": "baseline_first"}
+{"number": 9, "id": "heldout_105", "group": "judges prefer different models", "pool": 10, "order": "candidate_first"}
+{"number": 10, "id": "heldout_117", "group": "judges prefer different models", "pool": 10, "order": "baseline_first"}
+{"number": 11, "id": "heldout_050", "group": "one judge has no preference", "pool": 39, "order": "candidate_first"}
+{"number": 12, "id": "heldout_115", "group": "judges prefer the same model", "pool": 57, "order": "candidate_first"}
+{"number": 13, "id": "heldout_196", "group": "judges prefer the same model", "pool": 57, "order": "baseline_first"}
+{"number": 14, "id": "heldout_166", "group": "one judge has no preference", "pool": 39, "order": "candidate_first"}
+{"number": 15, "id": "heldout_129", "group": "judges prefer the same model", "pool": 57, "order": "baseline_first"}
+{"number": 16, "id": "heldout_083", "group": "one judge has no preference", "pool": 39, "order": "candidate_first"}
+{"number": 17, "id": "heldout_045", "group": "judges prefer the same model", "pool": 57, "order": "candidate_first"}
+{"number": 18, "id": "heldout_026", "group": "judges prefer different models", "pool": 10, "order": "candidate_first"}
+{"number": 19, "id": "heldout_051", "group": "judges prefer different models", "pool": 10, "order": "baseline_first"}
+{"number": 20, "id": "heldout_037", "group": "judges prefer the same model", "pool": 57, "order": "baseline_first"}
+{"number": 21, "id": "heldout_139", "group": "one judge has no preference", "pool": 39, "order": "baseline_first"}
+{"number": 22, "id": "heldout_003", "group": "judges prefer the same model", "pool": 57, "order": "baseline_first"}
+{"number": 23, "id": "heldout_002", "group": "one judge has no preference", "pool": 39, "order": "candidate_first"}
+{"number": 24, "id": "heldout_015", "group": "judges prefer the same model", "pool": 57, "order": "candidate_first"}
+{"number": 25, "id": "heldout_081", "group": "judges prefer different models", "pool": 10, "order": "candidate_first"}
+{"number": 26, "id": "heldout_171", "group": "judges prefer different models", "pool": 10, "order": "candidate_first"}
+{"number": 27, "id": "heldout_007", "group": "judges prefer the same model", "pool": 57, "order": "baseline_first"}
+{"number": 28, "id": "heldout_094", "group": "one judge has no preference", "pool": 39, "order": "baseline_first"}
+{"number": 29, "id": "heldout_158", "group": "judges prefer different models", "pool": 10, "order": "baseline_first"}
+{"number": 30, "id": "heldout_112", "group": "judges prefer different models", "pool": 10, "order": "baseline_first"}
