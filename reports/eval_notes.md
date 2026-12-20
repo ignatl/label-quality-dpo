@@ -472,6 +472,25 @@ The group columns give the agreement and, in brackets, the number of pairs used.
 - It is not shown which judge agrees more with the rater: the interval of the difference includes 0.
 - In both rated pairs where the judges prefer different models, the rater agrees with Haiku.
 
+## Check of the Haiku ties with JSON output
+Run on 2026-12-19, after all results above. The check was not part of the rules.
+
+On the heldout prompts, without identical responses, Haiku gives fewer ties with plain text output than with JSON
+output: 112 of 2279 verdicts (4.9%) against 295 of 2283 (12.9%), all six runs together. The check was whether the
+JSON ties hide explanations that break off but are not flagged by the missing final punctuation mark.
+
+- 42 of the 295 JSON ties are flagged as breaking off. Of the other 253, 252 have a verdict in the plain text run; the
+  one without is `heldout_102`, which failed there.
+- 30 of the 252 are on the sheet `eval/ties_label.md`. It shows only the explanation, without the model, the prompt id
+  or the new verdict; the key is in `eval/ties_label_key.jsonl`. The author read all 30, and none of them breaks off.
+  With 0 of 30, the upper bound of the 95% interval for the share of such explanations among the 252 is 11.6%.
+- With plain text output these 252 verdicts are 89 for the model, 89 for the base model and 74 ties.
+- Thinking blocks come before the text in 1265 of 2279 plain text answers and in 183 of 2283 JSON answers. The share of
+  ties is 13.3% for JSON and 5.7% for plain text without thinking, 8.2% and 4.3% with thinking, so the thinking blocks
+  do not explain the difference. The block types are read from the batch results and saved in
+  `data/samples/heldout_blocks.jsonl`, which is not in git.
+- No broken-off explanation is found behind the JSON ties. Why there are fewer ties with plain text output is unknown.
+
 ## Limitations
 - Two seeds for A and C, one for B and D, and one generated response per prompt. The two judges
   disagree on A and D.
