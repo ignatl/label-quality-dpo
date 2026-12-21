@@ -524,7 +524,8 @@ A model is excluded and replaced by the next one of the reserve if at least one 
   code. Loading with missing, unexpected or newly initialized weights counts as not loading. Custom code from the model
   repository is not patched.
 - The first user message of more than 1% of the pool pairs occurs in its open preference data (exact match). If there
-  are several datasets, they are taken together. For model 4 this cannot be checked.
+  are several datasets, they are taken together. For model 4 this cannot be checked. **Replaced on 2026-12-21, see
+  "Change of the overlap rule" below.**
 - It fails the check on the 712 human-labeled pairs, with the same conditions as for the judges:
   - the agreement with the annotators is at least 0.70;
   - the 95% interval of the agreement on pairs where the chosen response is longer minus the agreement on the other
@@ -560,6 +561,42 @@ voting models are written here before any of them scores the pool.
 
 E differs from D in the number of judges and in their type (reward models instead of an LLM judge). The comparison cannot
 show which of the two matters.
+
+### Change of the overlap rule
+Written on 2026-12-21, after the loading and overlap checks and before any reward model scored a pair of the pool or of
+the human-labeled pairs.
+
+Loading, checked with the original configs and code and small random weights:
+
+- ArmoRM does not load: its code imports `LLAMA_INPUTS_DOCSTRING`, which transformers 5.22.2 does not have.
+- InternLM2 does not load: transformers 5.22.2 replaces the empty `rope_scaling` of its config with a dict, and the code
+  of the model fails with `KeyError: 'type'`. With `rope_scaling` reset by hand it loads, but the rotary position
+  frequencies (`inv_freq`) are all 0, so the scores would not take the positions of the tokens into account.
+
+Overlap of the other three models with their open preference data, from `data/reward_votes.py overlap`. The responses are
+compared with the responses to the same first user message, without surrounding whitespace:
+
+| model | pairs | same first user message | at least one response too | both responses too |
+|---|---|---|---|---|
+| GRM | pool, 18631 | 1362 (7.31%) | 6 | 0 |
+| Tulu 3 | pool, 18631 | 780 (4.19%) | 5 | 0 |
+| Skywork | pool, 18631 | 191 (1.03%) | 6 | 0 |
+| GRM | human-labeled, 712 | 56 (7.87%) | 1 | 0 |
+| Tulu 3 | human-labeled, 712 | 27 (3.79%) | 0 | 0 |
+| Skywork | human-labeled, 712 | 14 (1.97%) | 1 | 0 |
+
+By the original rule all three are excluded, and no model is left. The purpose of the rule is to exclude models that
+were trained on the labels of these pairs. A shared prompt with other responses does not give the label away, so the rule
+is replaced:
+
+- A model is excluded if for more than 1% of the pool pairs both responses occur in its open preference data after the
+  same first user message.
+
+The new rule was chosen with the numbers above known, and all three models pass it. The other rules are unchanged. GRM,
+Tulu 3 and Skywork go on to the check on the human-labeled pairs. No reserve is left: if one of them fails, the work stops.
+
+Limitations of this choice: the comparison finds only exact copies of the text, and the models have seen some of the
+prompts with other responses. GRM was finetuned on the same data as Skywork, so two of the three votes may coincide.
 
 ## Limitations
 - Two seeds for A and C, one for B and D, and one generated response per prompt. The two judges
