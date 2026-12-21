@@ -598,6 +598,27 @@ Tulu 3 and Skywork go on to the check on the human-labeled pairs. No reserve is 
 Limitations of this choice: the comparison finds only exact copies of the text, and the models have seen some of the
 prompts with other responses. GRM was finetuned on the same data as Skywork, so two of the three votes may coincide.
 
+### Result: GRM, Tulu 3 and Skywork vote
+Written on 2026-12-21, before any of them scored the pool. Scores of the 712 human-labeled pairs from
+`data/reward_votes.py score`, on an RTX 4090. No pair is without a score.
+
+| | GRM | Tulu 3 | Skywork |
+|---|---|---|---|
+| W&B run | `yz67bmpr` | `ebissv6z` | `ut7i030b` |
+| agreement, all pairs | 0.739 (0.706–0.771) | 0.756 (0.725–0.787) | 0.747 (0.716–0.779) |
+| chosen longer (411) | 0.776 | 0.841 | 0.790 |
+| chosen not longer (301) | 0.688 | 0.641 | 0.689 |
+| difference | 0.088 (0.023 to 0.153) | 0.199 (0.137 to 0.263) | 0.100 (0.035 to 0.166) |
+| code (147) | 0.796 | 0.833 | 0.748 |
+| general (355) | 0.727 | 0.725 | 0.744 |
+| multilingual (116) | 0.784 | 0.789 | 0.802 |
+| stem (94) | 0.638 | 0.713 | 0.691 |
+| equal scores | 2 | 13 | 2 |
+
+- All three models meet both conditions, so these three vote.
+- All three agree with the annotators significantly more often where the chosen response is longer, Tulu 3 the most. The
+  rules only exclude the opposite case. E may therefore contain more pairs with a longer chosen response than A.
+
 ## Limitations
 - Two seeds for A and C, one for B and D, and one generated response per prompt. The two judges
   disagree on A and D.
