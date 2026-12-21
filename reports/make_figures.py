@@ -28,6 +28,7 @@ LABELS = {
     "b": "B: high annotator agreement",
     "c": "C: 30% of labels flipped",
     "d": "D: filtered by an LLM judge",
+    "e": "E: filtered by three reward models",
 }
 # Label of the row, estimate, lower and upper bound, name of the series.
 Row = tuple[str, float, float, float, str]
@@ -157,7 +158,17 @@ def draw(
 if __name__ == "__main__":
     haiku = {
         x: pair_scores(load_prompts(f"eval/judge_haiku_text_{x}_vs_base.jsonl"))
-        for x in ("a", "a_seed43", "b", "c", "c_seed43", "d")
+        for x in (
+            "a",
+            "a_seed43",
+            "b",
+            "c",
+            "c_seed43",
+            "d",
+            "d_seed43",
+            "e",
+            "e_seed43",
+        )
     }
     gpt = {
         x: pair_scores(load_prompts(f"eval/judge_{x}_vs_base.jsonl")) for x in LABELS
@@ -198,6 +209,17 @@ if __name__ == "__main__":
                 "seed 43",
             ),
             estimate(LABELS["d"], difference(haiku["d"], haiku["a"]), "seed 42"),
+            estimate(
+                LABELS["d"],
+                difference(haiku["d_seed43"], haiku["a_seed43"]),
+                "seed 43",
+            ),
+            estimate(LABELS["e"], difference(haiku["e"], haiku["a"]), "seed 42"),
+            estimate(
+                LABELS["e"],
+                difference(haiku["e_seed43"], haiku["a_seed43"]),
+                "seed 43",
+            ),
         ],
         0,
         seeds,
