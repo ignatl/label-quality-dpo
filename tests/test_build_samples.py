@@ -13,6 +13,7 @@ from build_samples import (
     take,
     to_pair,
 )
+from reward_votes import kept_ids
 
 
 def make_row(prompt="x", preference=-2, row_scores=(-2, -2), **fields):
@@ -152,6 +153,28 @@ def test_confirmed_ids_needs_both_orders():
         verdict("missing", first, "candidate"),
     ]
     assert confirmed_ids(verdicts) == {"both"}
+
+
+def test_sample_e_takes_pairs_kept_by_the_votes():
+    pool = make_pairs(["a", "a", "a", "b", "b"])
+    # Number of models that vote against each pair of the pool.
+    against = [2, 1, 0, 3, 0]
+    rows_by_model = {
+        f"m{m}": [
+            {
+                "id": p["id"],
+                "score_chosen": 0.0,
+                "score_rejected": 1.0 if m < n else -1.0,
+            }
+            for p, n in zip(pool, against, strict=True)
+        ]
+        for m in range(3)
+    }
+    kept = kept_ids(rows_by_model)
+    sample = take(pool, {"a": 2, "b": 1}, lambda p: p["id"] in kept)
+    assert sample == [pool[1], pool[2], pool[4]]
+    with pytest.raises(ValueError, match="'b': 1"):
+        take(pool, {"a": 2, "b": 2}, lambda p: p["id"] in kept)
 
 
 def test_describe():

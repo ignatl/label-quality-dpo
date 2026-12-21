@@ -79,6 +79,11 @@ def test_parse_args_learning_rate():
     assert args.learning_rate == 2e-5
 
 
+@pytest.mark.parametrize("sample", ["a", "b", "c", "d", "e"])
+def test_parse_args_accepts_samples(sample):
+    assert parse_args(["--sample", sample]).sample == sample
+
+
 def test_parse_args_rejects_unknown_sample():
     with pytest.raises(SystemExit):
-        parse_args(["--sample", "e"])
+        parse_args(["--sample", "f"])
