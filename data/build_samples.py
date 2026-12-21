@@ -1,4 +1,4 @@
-"""Build the DPO training samples A-D from HelpSteer3 train and log them to W&B.
+"""Build the DPO training samples A-E from HelpSteer3 train and log them to W&B.
 
 All samples have SAMPLE_SIZE pairs, one pair per prompt, and the same number of
 pairs per domain. They differ in how the pairs or labels are chosen:
@@ -6,12 +6,15 @@ pairs per domain. They differ in how the pairs or labels are chosen:
     b: pairs where all annotators gave the same score;
     c: the pairs of a, with chosen and rejected swapped in FLIP_SHARE of them;
     d: pairs where the LLM judge picked the same response as the annotators in
-       both orders (verdicts come from judge_pairs.py).
+       both orders (verdicts come from judge_pairs.py);
+    e: pairs that at most one of three reward models votes against (scores come
+       from reward_votes.py).
 
 Usage:
     uv run --env-file .env python data/build_samples.py
 
-Without the verdicts file only a, b and c are built. --no-wandb skips the upload.
+Without the verdicts file d is not built, without all REWARD_SCORES files e is not.
+--no-wandb skips the upload.
 """
 
 import argparse
@@ -29,6 +32,7 @@ from datasets import Dataset, load_dataset
 from agreement import clean_rows, scores, spread
 from check_duplicates import key, row_key
 from config import HS3_REVISION
+from reward_votes import kept_ids
 
 SEED = 42
 SAMPLE_SIZE = 8000
@@ -39,6 +43,10 @@ MAX_TOKENS = 2048
 TOKENIZER = "Qwen/Qwen2.5-1.5B-Instruct"
 OUT_DIR = Path("data/samples")
 VERDICTS = OUT_DIR / "pair_verdicts.parquet"
+# Scores of the three voting models, see "Sample E" in reports/eval_notes.md.
+REWARD_SCORES = [
+    OUT_DIR / f"scores_{name}_pool.parquet" for name in ("grm", "tulu", "skywork")
+]
 
 
 def to_pair(row: dict[str, Any]) -> dict[str, Any]:
@@ -337,6 +345,18 @@ if __name__ == "__main__":
         samples["d"] = take(pool, quotas, lambda p: p["id"] in confirmed)
     else:
         print(f"{VERDICTS} not found, d is not built")
+    missing_scores = [str(path) for path in REWARD_SCORES if not path.exists()]
+    if missing_scores:
+        print(f"{', '.join(missing_scores)} not found, e is not built")
+    else:
+        kept = kept_ids(
+            {
+                path.stem: Dataset.from_parquet(str(path)).to_list()
+                for path in REWARD_SCORES
+            }
+        )
+        print(f"pairs kept by the reward models: {len(kept)}")
+        samples["e"] = take(pool, quotas, lambda p: p["id"] in kept)
 
     with open("eval/heldout_prompts.jsonl") as f:
         heldout = {key(json.loads(line)["context"]) for line in f}
@@ -369,6 +389,7 @@ if __name__ == "__main__":
                 "flip_share": FLIP_SHARE,
                 "max_tokens": MAX_TOKENS,
                 "tokenizer": TOKENIZER,
+                "reward_scores": [str(path) for path in REWARD_SCORES],
             },
         )
         run.summary.update({"pool": len(pool), "dropped": dict(dropped), **stats})

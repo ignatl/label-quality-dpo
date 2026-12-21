@@ -1,4 +1,4 @@
-"""Train a LoRA DPO adapter on one of the samples A-D and log the run to W&B.
+"""Train a LoRA DPO adapter on one of the samples A-E and log the run to W&B.
 
 Models that are compared with each other must differ only in --sample.
 --learning-rate and --seed are for the learning rate control and for repeated runs.
@@ -59,7 +59,7 @@ def run_tag(sample: str, limit: int | None, learning_rate: float, seed: int) -> 
     values does not overwrite an existing adapter.
 
     Args:
-        sample: Sample name, a-d.
+        sample: Sample name, a-e.
         limit: Number of pairs taken, or None for the whole sample.
         learning_rate: Learning rate of the run.
         seed: Seed of the run.
@@ -133,11 +133,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         learning_rate and seed.
 
     Raises:
-        SystemExit: Arguments are invalid (e.g. --sample missing or not a-d),
+        SystemExit: Arguments are invalid (e.g. --sample missing or not a-e),
             or --help was given.
     """
     p = argparse.ArgumentParser()
-    p.add_argument("--sample", required=True, choices=["a", "b", "c", "d"])
+    p.add_argument("--sample", required=True, choices=["a", "b", "c", "d", "e"])
     p.add_argument("--data-dir", default="data/samples")
     p.add_argument("--limit", type=int, help="take only the first N pairs")
     p.add_argument("--learning-rate", type=float, default=LEARNING_RATE)

@@ -228,6 +228,39 @@ def build() -> None:
     print(f"chosen longer: {longer / len(pairs):.3f}")
 
 
+def print_agreement(
+    scores: dict[str, float],
+    prompts: list[dict[str, Any]],
+    chosen: dict[str, str],
+    rejected: dict[str, str],
+) -> None:
+    """Print the agreement per group and the difference by response length.
+
+    Args:
+        scores: Agreement with the annotators by pair id.
+        prompts: Prompt objects with id, domain and overall_preference.
+        chosen: Chosen responses by pair id.
+        rejected: Rejected responses by pair id.
+
+    Returns:
+        Nothing.
+
+    Raises:
+        KeyError: A scored pair has no response, or LONGER or NOT_LONGER has no pairs.
+    """
+    groups = group_scores(scores, prompts, chosen, rejected)
+    for name, values in sorted(groups.items()):
+        low, high = bootstrap_ci(values)
+        mean = sum(values) / len(values)
+        print(f"{name}: {mean:.3f} ({low:.3f}-{high:.3f}), {len(values)} pairs")
+    a, b = groups[LONGER], groups[NOT_LONGER]
+    low, high = bootstrap_diff_ci(a, b)
+    print(
+        f"longer minus not longer: {sum(a) / len(a) - sum(b) / len(b):.3f} "
+        f"({low:.3f} to {high:.3f})"
+    )
+
+
 def report(judgments: str) -> None:
     """Print the agreement with the annotators per group of pairs.
 
@@ -245,17 +278,7 @@ def report(judgments: str) -> None:
         {r["id"]: r["response"] for r in load_prompts(path)}
         for path in (CHOSEN, REJECTED)
     )
-    groups = group_scores(pair_scores(rows), load_prompts(PROMPTS), chosen, rejected)
-    for name, scores in sorted(groups.items()):
-        low, high = bootstrap_ci(scores)
-        mean = sum(scores) / len(scores)
-        print(f"{name}: {mean:.3f} ({low:.3f}-{high:.3f}), {len(scores)} pairs")
-    a, b = groups[LONGER], groups[NOT_LONGER]
-    low, high = bootstrap_diff_ci(a, b)
-    print(
-        f"longer minus not longer: {sum(a) / len(a) - sum(b) / len(b):.3f} "
-        f"({low:.3f} to {high:.3f})"
-    )
+    print_agreement(pair_scores(rows), load_prompts(PROMPTS), chosen, rejected)
 
 
 if __name__ == "__main__":
