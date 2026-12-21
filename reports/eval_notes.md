@@ -491,6 +491,76 @@ JSON ties hide explanations that break off but are not flagged by the missing fi
   `data/samples/heldout_blocks.jsonl`, which is not in git.
 - No broken-off explanation is found behind the JSON ties. Why there are fewer ties with plain text output is unknown.
 
+## Sample E: rules set before the runs
+Written on 2026-12-21, before any reward model scored a pair of the training pool or of the human-labeled pairs.
+
+Sample D is the pairs where one LLM judge, Haiku, agrees with the annotators. Haiku is also the main judge of the
+models, so the result of D may be too high. Sample E is selected without Haiku: 8000 pairs that the majority of three
+open reward models does not reject. The idea is from [Clean First, Align Later](https://arxiv.org/html/2509.23564v2),
+where filtering HelpSteer2 with one LLM judge gave a worse model than no filtering, and a vote of reward models gave a
+better one.
+
+Already known when this was written: all results above, the training data named on the model cards, and that
+the custom code of ArmoRM imports a name (`LLAMA_INPUTS_DOCSTRING`) that transformers 5.22.2 does not have.
+
+### Reward models
+Candidates in this order; 4 and 5 are the reserve. The revision is the commit on Hugging Face.
+
+| | model | revision | preference data |
+|---|---|---|---|
+| 1 | `Ray2333/GRM-Llama3.2-3B-rewardmodel-ft` | `a41cd27677d7f3c1aa2a48cc6c3705eb294cd557` | `hendrydong/preference_700K`, then `Skywork/Skywork-Reward-Preference-80K-v0.2` |
+| 2 | `RLHFlow/ArmoRM-Llama3-8B-v0.1` | `eb2676d20da2f2d41082289d23c59b9f7427f955` | several open datasets |
+| 3 | `allenai/Llama-3.1-Tulu-3-8B-RM` | `84e607acab8adab64fa8cdaa26a9391d28362802` | `allenai/llama-3.1-tulu-3-8b-preference-mixture` |
+| 4 | `internlm/internlm2-7b-reward` | `853c9e6e0f71862785dd0b8eefca9609f8e720cb` | 2.4 million pairs, not published |
+| 5 | `Skywork/Skywork-Reward-Llama-3.1-8B-v0.2` | `d4117fbfd81b72f41b96341238baa1e3e90a4ce1` | `Skywork/Skywork-Reward-Preference-80K-v0.2` |
+
+Model 5 is trained on the same data as the last stage of model 1, so their votes may coincide.
+
+A model is excluded and replaced by the next one of the reserve if at least one of these holds:
+
+- Its training data includes HelpSteer3, or it was released after HelpSteer3 (March 2025) and its data is not
+  published.
+- It does not load in the locked environment (`uv.lock`: transformers 5.22.2, torch 2.14.0) without changes to its
+  code. Loading with missing, unexpected or newly initialized weights counts as not loading. Custom code from the model
+  repository is not patched.
+- The first user message of more than 1% of the pool pairs occurs in its open preference data (exact match). If there
+  are several datasets, they are taken together. For model 4 this cannot be checked.
+- It fails the check on the 712 human-labeled pairs, with the same conditions as for the judges:
+  - the agreement with the annotators is at least 0.70;
+  - the 95% interval of the agreement on pairs where the chosen response is longer minus the agreement on the other
+    pairs is not entirely below 0.
+- More than 2% of the pairs, human-labeled or of the pool, get no score.
+
+If fewer than three of the five models are left, the work stops and the next step is decided separately. The three
+voting models are written here before any of them scores the pool.
+
+### Scores and votes
+- Each response is scored once, after its conversation, with the chat template of the reward model, in bf16. The template
+  of model 1 inserts the current date; it is set to "26 Jul 2024", the default of the template, for all models. A text
+  longer than 8192 tokens gets no score.
+- The agreement of a pair is 1 if the chosen response has the higher score, 0.5 if the scores are equal, 0 otherwise.
+- A model votes against the label if the rejected response has the higher score. Equal scores are not a vote against, as
+  in the paper.
+- A pair passes if at most one of the three models votes against it. A pair without a score from one of them does not
+  pass.
+- E is the first passing pairs of the shuffled pool, with the same number of pairs per domain as in A–D. If a domain has
+  too few passing pairs, the work stops.
+
+### Training and evaluation
+- E is trained with seeds 42 and 43, D with seed 43. The learning rate is 5e-6 and everything else is as for A–D. A already
+  has both seeds.
+- Main metric: win rate against the base model on the 200 heldout prompts, judged by Haiku with plain text output, for E
+  (both seeds) and D (seed 43).
+- Differences paired by prompt, with a bootstrap interval: E − D and E − A for each seed and for the mean over both seeds,
+  and D (seed 43) − D (seed 42). A difference is shown if its 95% interval excludes 0.
+- Second metric: win rate judged by gpt-5.4-mini, for the same three models. Haiku selected the pairs of D, so comparing E
+  with D by Haiku alone is biased in favor of D.
+- IFEval for E (seed 42) is a secondary metric, as for A–D.
+- The old results stay in this report. D with seed 43 replaces the limitation that D has one seed.
+
+E differs from D in the number of judges and in their type (reward models instead of an LLM judge). The comparison cannot
+show which of the two matters.
+
 ## Limitations
 - Two seeds for A and C, one for B and D, and one generated response per prompt. The two judges
   disagree on A and D.
