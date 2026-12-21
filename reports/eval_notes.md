@@ -1,4 +1,4 @@
-# Evaluation notes: DPO models A–D
+# Evaluation notes: DPO models A–E
 
 ## Rules set before the evaluation
 Written on 2026-12-15, before any judge or IFEval run on models A–D.
@@ -619,15 +619,98 @@ Written on 2026-12-21, before any of them scored the pool. Scores of the 712 hum
 - All three agree with the annotators significantly more often where the chosen response is longer, Tulu 3 the most. The
   rules only exclude the opposite case. E may therefore contain more pairs with a longer chosen response than A.
 
+### Result: E and D on the heldout prompts
+Run on 2026-12-21 by the rules above, which were not changed. The three new models have 500 training steps with
+learning rate 5e-6, and no pair exceeds `max_length`. The judges use the same prompts and settings as in the earlier final runs.
+
+| model | seed | training run | responses run | mean / median length in characters |
+|---|---|---|---|---|
+| base | | | | 1887 / 1499 |
+| A | 42 | | | 2152 / 1742 |
+| A | 43 | `ppica7ps` | `u2vrpru7` | 2130 / 1749 |
+| D | 42 | | | 2546 / 2080 |
+| D | 43 | `r7fwy6ut` | `tpornvkh` | 2460 / 2038 |
+| E | 42 | `mod0r9fi` | `ume96osm` | 2285 / 1877 |
+| E | 43 | `nn74s6mo` | `4qz3v0om` | 2407 / 1984 |
+
+Two responses are truncated for E with seed 43 and two for D with seed 43, both times `heldout_097` and `heldout_186`. None
+is truncated for E with seed 42.
+
+Main metric, win rate against the base model judged by Haiku. Verdicts in `eval/judge_haiku_text_<x>_vs_base.jsonl` and
+`eval/judge_haiku_text_<x>_seed43_vs_base.jsonl`. The rows of A and of D with
+seed 42 are repeated from "Result: A–D on the heldout prompts".
+
+| model | seed | W&B run | win rate | 95% interval | wins / ties / losses | identical | failed | position gap | order agreement |
+|---|---|---|---|---|---|---|---|---|---|
+| A | 42 | `cpy6w3uw` | 0.599 | 0.540–0.657 | 97 / 44 / 58 | 6 | 1 | 0.098 | 0.808 |
+| A | 43 | `x0wqyxr4` | 0.589 | 0.531–0.647 | 93 / 51 / 55 | 7 | 1 | 0.118 | 0.755 |
+| D | 42 | `c1mund40` | 0.579 | 0.520–0.637 | 92 / 46 / 61 | 4 | 1 | 0.093 | 0.779 |
+| D | 43 | `hwsuv7tm` | 0.571 | 0.511–0.630 | 93 / 42 / 65 | 4 | 0 | 0.077 | 0.801 |
+| E | 42 | `7l4q78aa` | 0.582 | 0.520–0.642 | 94 / 41 / 64 | 3 | 1 | 0.083 | 0.816 |
+| E | 43 | `tifv2izw` | 0.603 | 0.545–0.662 | 96 / 48 / 55 | 3 | 1 | 0.045 | 0.796 |
+
+- The failed pair is `heldout_102` again (refusal of the judge).
+- 8 of 1177 explanations in the three new runs are flagged as breaking off. All 8 end with a repeated verdict line that
+  matches the final verdict, so none of them breaks off.
+
+Second metric, win rate judged by gpt-5.4-mini. Verdicts in `eval/judge_<x>_vs_base.jsonl` and
+`eval/judge_<x>_seed43_vs_base.jsonl`. No request failed. A with seed 43 was not judged by gpt-5.4-mini.
+
+| model | seed | W&B run | win rate | 95% interval | wins / ties / losses | identical | position gap | order agreement |
+|---|---|---|---|---|---|---|---|---|
+| A | 42 | `xzoocgvk` | 0.506 | 0.449–0.564 | 72 / 59 / 69 | 6 | 0.018 | 0.722 |
+| D | 42 | `5l9231oy` | 0.443 | 0.385–0.502 | 65 / 47 / 88 | 4 | 0.035 | 0.770 |
+| D | 43 | `qcnxyotl` | 0.495 | 0.435–0.554 | 73 / 51 / 76 | 4 | 0.050 | 0.760 |
+| E | 42 | `jx2yyrtl` | 0.497 | 0.440–0.555 | 69 / 61 / 70 | 3 | −0.030 | 0.711 |
+| E | 43 | `zr1ikr5e` | 0.521 | 0.460–0.583 | 80 / 48 / 72 | 3 | 0.062 | 0.787 |
+
+Differences paired by prompt, on the 199 prompts with a Haiku verdict in all six runs and on all 200 prompts for gpt-5.4-mini.
+The intervals are not corrected for the number of comparisons:
+
+| pair | seed | Haiku | 95% interval | gpt-5.4-mini | 95% interval |
+|---|---|---|---|---|---|
+| E − D | 42 | 0.003 | −0.063 to 0.068 | 0.055 | −0.003 to 0.114 |
+| E − D | 43 | 0.030 | −0.028 to 0.088 | 0.026 | −0.030 to 0.084 |
+| E − D | mean of both | 0.016 | −0.031 to 0.063 | 0.041 | −0.002 to 0.084 |
+| E − A | 42 | −0.018 | −0.083 to 0.049 | −0.009 | −0.073 to 0.054 |
+| E − A | 43 | 0.014 | −0.044 to 0.072 | | |
+| E − A | mean of both | −0.002 | −0.049 to 0.045 | | |
+| D, seed 43 − seed 42 | | −0.006 | −0.063 to 0.050 | 0.053 | −0.004 to 0.110 |
+
+Mean over both seeds: judged by Haiku A 0.594 (0.545–0.644), D 0.576 (0.524–0.628), E 0.592 (0.540–0.646); judged by
+gpt-5.4-mini D 0.469 (0.417–0.521), E 0.509 (0.457–0.562). The prompts are resampled, the seeds are not, so the intervals do
+not include the variation between seeds.
+
+IFEval, `prompt_level_strict_acc`, 541 prompts: E (seed 42) 0.425, W&B run `f922pj9n`, results in `eval/ifeval_e.jsonl`. The
+difference from the base model is 0.018 (−0.017 to 0.054).
+
+- Judged by Haiku, E is better than the base model with both seeds, and so is D. The pairs of D were selected with Haiku, so
+  its result may be too high with both seeds; this does not apply to E. Judged by gpt-5.4-mini, neither is shown to differ
+  from the base model, as for A–D before.
+- No difference between E and D is shown, by either judge, with either seed or for the mean. With gpt-5.4-mini two of the
+  three intervals only just include 0 (seed 42 and the mean), in favor of E.
+- No difference between E and A is shown. Neither filter, the LLM judge or the vote of reward models, is shown to give a
+  better model than the unfiltered sample A.
+- The improvement by a vote of reward models that Clean First, Align Later found on HelpSteer2 is not shown here. An
+  effect smaller than about 5 points on the mean of two seeds would not be visible.
+- IFEval does not show a difference between E and the base model, as for A–D.
+
 ## Limitations
-- Two seeds for A and C, one for B and D, and one generated response per prompt. The two judges
-  disagree on A and D.
+- Two seeds for A, C, D and E, one for B, and one generated response per prompt. The two judges
+  disagree on A, D and E.
+- E differs from D in the number of judges and in their type (three reward models instead of one LLM judge), so a
+  comparison of E with D cannot show which of the two matters.
+- D and E write longer responses than the base model and than A, D the longest: the response is longer than that of the
+  base model for 75.5% and 79.0% of the prompts with D (seeds 42 and 43), 73.0% and 72.5% with E, 61.5% and 69.5% with A.
+  On the human-labeled pairs gpt-5.4-mini agrees with the annotators less often where the chosen response is longer, so its
+  win rates for D and E may be too low. For Haiku with plain text output no such difference is shown.
 - 200 prompts: the intervals are about ±6 points wide, so smaller effects are not visible.
 - In the earlier Haiku runs with JSON output the explanation breaks off in 89 of 2283 verdicts on A–D (3.9%), found by
   a missing final punctuation mark. In the 26 cases that were read the text stops where a quotation mark should follow,
   so the model probably does not escape the quote in the JSON output, which closes the string. The verdict is then given
   without the full explanation. On the human-labeled pairs the agreement is 0.597 for the 49 pairs with such a verdict
-  and 0.781 for the others. gpt-5.4-mini has no such cases. In the new runs with plain text output, 17 of 2279
+  and 0.781 for the others. gpt-5.4-mini has three such cases on the heldout prompts, one each for A, C and E (seed 42),
+  all on `heldout_142`. In the new runs with plain text output, 17 of 2279
   explanations on the heldout prompts are flagged and none of them breaks off.
 - In the earlier Haiku runs, without the pairs where an explanation breaks off, A is still better than the base model
   with both seeds, and D is too. C − A is −0.047 (−0.109 to 0.017, 175 prompts) with seed 42, so it is no longer shown,

@@ -92,6 +92,7 @@ multilingual 1261, stem 1071. Within a domain, the first suitable pairs in shuff
 - C: the pairs of A; in 2400 random ones (30%) chosen and rejected are swapped.
 - D: pairs where the LLM judge picked the same response as the annotators in both orders
   (see "Judge verdicts for D").
+- E: pairs that at most one of three reward models votes against (see "Reward model votes for E").
 
 | sample | strength 1 / 2 / 3 | spread 0 / 1 / 2 | chosen longer | also in A |
 |---|---|---|---|---|
@@ -99,6 +100,7 @@ multilingual 1261, stem 1071. Within a domain, the first suitable pairs in shuff
 | B | 37.8% / 30.3% / 31.8% | 100% / 0 / 0 | 60.2% | 47.0% |
 | C | 32.4% / 45.7% / 21.9% | 47.0% / 41.7% / 11.3% | 53.2% | 100% |
 | D | 25.7% / 46.2% / 28.1% | 49.3% / 38.8% / 11.9% | 63.0% | 62.9% |
+| E | 29.4% / 45.5% / 25.2% | 48.5% / 40.2% / 11.3% | 62.6% | 75.7% |
 
 - Strength: absolute value of `overall_preference`. Chosen longer: share of pairs where the chosen
   response has more characters than the rejected one.
@@ -108,6 +110,8 @@ multilingual 1261, stem 1071. Within a domain, the first suitable pairs in shuff
   - C `16aaa49a169a70a9497519bdc49ba85eb6331ec1a1544794bac9f0a753d6aecc`
   - D `95f83a398590b48f4ae8c0d20f7500d583d8664f3f8e7a0730f9a9fd03a2a330` (from the saved verdicts;
     judging again can give other verdicts)
+  - E `6b8fad55b09d5338f050359b460f8acbe5d36c0a9284df1d54b80529eea578e5` (from the saved scores; the
+    same on the pod and on the laptop)
 
 ## Judge verdicts for D
 From `data/judge_pairs.py`: `claude-haiku-5-5`, effort low, with the prompt of `eval/judge.py`.
@@ -141,6 +145,58 @@ A one-off check on C: the judge agrees in both orders with 11.3% of the swapped 
 62.7% of the others. The filter would remove most of the swapped labels, but also over a third
 of the original ones.
 
+## Reward model votes for E
+From `data/reward_votes.py`, run on 2026-12-21. Three open reward models scored both responses of all
+18631 pairs of the pool. A model votes against a pair if the response rejected by the annotators gets
+the higher score. The choice of the models and the vote are fixed in [eval_notes.md](eval_notes.md),
+"Sample E: rules set before the runs".
+
+| | GRM | Tulu 3 | Skywork |
+|---|---|---|---|
+| model | `Ray2333/GRM-Llama3.2-3B-rewardmodel-ft` | `allenai/Llama-3.1-Tulu-3-8B-RM` | `Skywork/Skywork-Reward-Llama-3.1-8B-v0.2` |
+| revision | `a41cd276` | `84e607ac` | `d4117fbf` |
+| W&B run | `wjzp18fe` | `iejd2ygy` | `x1zfofcy` |
+| votes against | 5106 (27.4%) | 4596 (24.7%) | 4574 (24.6%) |
+| equal scores | 42 | 249 | 25 |
+| agreement with the annotators | 0.725 (0.718–0.731) | 0.747 (0.740–0.753) | 0.754 (0.748–0.760) |
+| chosen longer (11030) | 0.760 | 0.831 | 0.794 |
+| chosen not longer (7601) | 0.674 | 0.625 | 0.696 |
+| difference | 0.086 (0.073 to 0.099) | 0.206 (0.193 to 0.219) | 0.098 (0.085 to 0.111) |
+| code | 0.751 | 0.799 | 0.786 |
+| general | 0.702 | 0.720 | 0.731 |
+| multilingual | 0.793 | 0.793 | 0.823 |
+| stem | 0.689 | 0.710 | 0.707 |
+
+- No pair is without a score.
+- Votes against per pair: none 11264 (60.5%), one 2858 (15.3%), two 2109 (11.3%), three 2400 (12.9%).
+  14122 pairs (75.8%) have at most one, and E is taken from these.
+- The Haiku filter of D is stricter: it keeps 62.5% of the pool. The vote keeps 88.6% of the pairs that
+  Haiku confirms and 54.5% of the others.
+- 5875 pairs of E (73.4%) are also in D, 6057 (75.7%) in A.
+
+Share of pairs that pass, per group:
+
+| group | pairs | vote (E) | Haiku (D) |
+|---|---|---|---|
+| code | 3834 | 79.6% | 69.7% |
+| general | 9366 | 73.3% | 56.6% |
+| multilingual | 2936 | 82.5% | 74.1% |
+| stem | 2495 | 71.5% | 59.6% |
+| strength 1 | 6081 | 69.2% | 49.9% |
+| strength 2 | 8434 | 76.3% | 63.6% |
+| strength 3 | 4116 | 84.6% | 78.8% |
+| chosen longer | 11030 | 80.7% | 66.2% |
+| chosen not longer | 7601 | 68.6% | 57.0% |
+
+Two one-off checks, not part of the rules:
+
+- C: the vote passes 24.5% of the swapped labels (589 of 2400) and 75.7% of the others (4239 of 5600).
+  For the Haiku filter these shares are 11.3% and 62.7%. The vote removes fewer of the swapped labels
+  and also fewer of the original ones.
+- Pairs of models vote the same way on 79.5% (GRM and Tulu 3), 82.3% (Tulu 3 and Skywork) and 84.9% (GRM
+  and Skywork) of the pairs, Cohen's kappa 0.468, 0.524 and 0.607. GRM and Skywork, which share training
+  data, agree the most.
+
 ## Limitations
 - A and B may give similar models. Without ties, annotators of a pair never disagree on which
   response is better, only on how much, and 47% of the pairs in A also have spread 0.
@@ -150,6 +206,9 @@ of the original ones.
   57.5% of the rest. If model D wins, check whether its responses are just longer.
 - The D judge and the judge of the trained models are different models but use the same prompt,
   so some advantage for D is still possible.
+- E also has more strong preferences than A, and chosen is longer more often (62.6% vs 58.3%). All three
+  reward models agree with the annotators more often where chosen is longer, Tulu 3 the most.
+- The three votes for E are not independent: GRM was finetuned on the training data of Skywork.
 - The dataset contains only the three closest scores out of 3–5 collected, and rows where these
   three differ by more than 2 were removed by the authors. The agreement above is therefore
   higher than in the original annotation.
