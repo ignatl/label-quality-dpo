@@ -113,6 +113,21 @@ Example responses: [reports/examples.md](reports/examples.md).
 - Uploaded with `train/publish_hf.py` from the W&B artifacts. The adapter of C is a control trained on 30% flipped
   labels.
 
+## Demo
+`demo/app.py` is a Gradio page that shows the responses of two models to one prompt side by side. The models are the
+base model and the adapters A, C and E (seed 42), served by one `vllm serve` process. On a machine with a GPU and the
+`gpu` extra installed:
+
+    uv run vllm serve Qwen/Qwen2.5-1.5B-Instruct --seed 42 --max-model-len 12288 \
+        --enable-lora --max-loras 3 --max-lora-rank 16 \
+        --lora-modules a=ignatlevagin/label-quality-dpo-qwen2.5-1.5b-a-seed42 \
+            c=ignatlevagin/label-quality-dpo-qwen2.5-1.5b-c-seed42 \
+            e=ignatlevagin/label-quality-dpo-qwen2.5-1.5b-e-seed42
+    uv run python demo/app.py
+
+The page listens on `127.0.0.1:7860`. On a remote machine, forward the port over SSH:
+`ssh -L 7860:localhost:7860 <host>`. Sampling is the same as in the evaluation, except `max_tokens` (2048).
+
 ## Related work
 - [Clean First, Align Later](https://arxiv.org/html/2509.23564v2) (Yeh et al., 2025) compares 13 cleaning methods for
   DPO on four datasets, including HelpSteer2, with Llama3-8B. On HelpSteer2, removing pairs that a majority of six

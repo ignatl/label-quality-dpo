@@ -13,6 +13,7 @@ dependencies = [
 
 [project.optional-dependencies]
 gpu = [
+    "gradio>=6.33.0",
     "lm-eval[ifeval,vllm]>=0.4.13",
     "vllm>=0.34.0",
 ]
@@ -28,7 +29,7 @@ dev = [
 
 [tool.ruff]
 target-version = "py313"
-src = [".", "data", "eval", "train"]
+src = [".", "data", "demo", "eval", "train"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
@@ -40,14 +41,14 @@ known-third-party = ["wandb"]
 
 [tool.mypy]
 python_version = "3.13"
-mypy_path = "data:eval:train"
-files = ["data", "eval", "train", "tests"]
+mypy_path = "data:demo:eval:train"
+files = ["data", "demo", "eval", "train", "tests"]
 check_untyped_defs = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["data", "eval", "train"]
+pythonpath = ["data", "demo", "eval", "train"]
 
 [[tool.mypy.overrides]]
-module = ["datasets.*", "langdetect.*", "lm_eval.*", "vllm.*"]
+module = ["datasets.*", "gradio.*", "langdetect.*", "lm_eval.*", "vllm.*"]
 ignore_missing_imports = true
