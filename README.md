@@ -97,6 +97,22 @@ What the numbers show:
 
 Example responses: [reports/examples.md](reports/examples.md).
 
+## Models and data on Hugging Face
+- Samples A–E, one config per sample:
+  [ignatlevagin/label-quality-dpo-samples](https://huggingface.co/datasets/ignatlevagin/label-quality-dpo-samples).
+- LoRA adapters, one repo per sample and seed, named `label-quality-dpo-qwen2.5-1.5b-<sample>-seed<seed>`:
+  [A, seed 42](https://huggingface.co/ignatlevagin/label-quality-dpo-qwen2.5-1.5b-a-seed42),
+  [A, seed 43](https://huggingface.co/ignatlevagin/label-quality-dpo-qwen2.5-1.5b-a-seed43),
+  [B, seed 42](https://huggingface.co/ignatlevagin/label-quality-dpo-qwen2.5-1.5b-b-seed42),
+  [C, seed 42](https://huggingface.co/ignatlevagin/label-quality-dpo-qwen2.5-1.5b-c-seed42),
+  [C, seed 43](https://huggingface.co/ignatlevagin/label-quality-dpo-qwen2.5-1.5b-c-seed43),
+  [D, seed 42](https://huggingface.co/ignatlevagin/label-quality-dpo-qwen2.5-1.5b-d-seed42),
+  [D, seed 43](https://huggingface.co/ignatlevagin/label-quality-dpo-qwen2.5-1.5b-d-seed43),
+  [E, seed 42](https://huggingface.co/ignatlevagin/label-quality-dpo-qwen2.5-1.5b-e-seed42),
+  [E, seed 43](https://huggingface.co/ignatlevagin/label-quality-dpo-qwen2.5-1.5b-e-seed43).
+- Uploaded with `train/publish_hf.py` from the W&B artifacts. The adapter of C is a control trained on 30% flipped
+  labels.
+
 ## Related work
 - [Clean First, Align Later](https://arxiv.org/html/2509.23564v2) (Yeh et al., 2025) compares 13 cleaning methods for
   DPO on four datasets, including HelpSteer2, with Llama3-8B. On HelpSteer2, removing pairs that a majority of six
