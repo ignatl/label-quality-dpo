@@ -60,6 +60,7 @@ def test_model_card_content(adapter):
     assert adapter.haiku in card
     assert f"seed {adapter.seed}" in card
     assert f"`{adapter.artifact}:v0`" in card
+    assert "Safety was not evaluated" in card
     assert ("not run for this seed" in card) == (
         adapter.gpt is None or adapter.ifeval is None
     )

@@ -247,6 +247,9 @@ intervals over prompts.
 
 Results of all models: {GITHUB}#results.
 
+Safety was not evaluated: it is not known how DPO changed refusals or harmful responses
+compared with the base model.
+
 ## Usage
 ```python
 from peft import PeftModel
