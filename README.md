@@ -128,6 +128,12 @@ base model and the adapters A, C and E (seed 42), served by one `vllm serve` pro
 The page listens on `127.0.0.1:7860`. On a remote machine, forward the port over SSH:
 `ssh -L 7860:localhost:7860 <host>`. Sampling is the same as in the evaluation, except `max_tokens` (2048).
 
+![Demo: A and C on one prompt](reports/figures/demo.png)
+
+A and C on the heldout prompt `heldout_195`. C refuses and calls the question political. In the evaluation C refused
+this prompt with both seeds, and A answered it with both seeds. Whether the details in the response of A match the real
+program was not checked.
+
 ## Related work
 - [Clean First, Align Later](https://arxiv.org/html/2509.23564v2) (Yeh et al., 2025) compares 13 cleaning methods for
   DPO on four datasets, including HelpSteer2, with Llama3-8B. On HelpSteer2, removing pairs that a majority of six
