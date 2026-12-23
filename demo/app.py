@@ -21,7 +21,6 @@ no requests:
 """
 
 import argparse
-import json
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
@@ -50,9 +49,6 @@ SAMPLING: dict[str, Any] = {
 }
 # Not part of the OpenAI API: vLLM reads them from the request body.
 VLLM_ONLY = ("top_k", "repetition_penalty")
-EXAMPLES_PATH = "eval/heldout_prompts.jsonl"
-# Single-turn heldout prompts: an instruction to follow, code, advice.
-EXAMPLE_IDS = ["heldout_096", "heldout_126", "heldout_154"]
 
 
 def request_kwargs(model: str, prompt: str) -> dict[str, Any]:
@@ -77,34 +73,6 @@ def request_kwargs(model: str, prompt: str) -> dict[str, Any]:
         **sampling,
         "extra_body": {k: SAMPLING[k] for k in VLLM_ONLY},
     }
-
-
-def example_prompts(path: str, ids: list[str]) -> list[str]:
-    """Read the example prompts from the prompts file.
-
-    Args:
-        path: Path to a jsonl file with one {id, domain, language, context}
-            object per line, as eval/heldout_prompts.jsonl.
-        ids: ids of single-turn prompts to return.
-
-    Returns:
-        The user turn of each prompt, in the order of ids.
-
-    Raises:
-        OSError: The file cannot be opened (e.g. FileNotFoundError).
-        json.JSONDecodeError: A line is not valid JSON.
-        KeyError: An id is not in the file.
-        ValueError: A prompt has more than one turn.
-    """
-    with open(path) as f:
-        by_id = {r["id"]: r for r in map(json.loads, f)}
-    prompts = []
-    for i in ids:
-        context = by_id[i]["context"]
-        if len(context) != 1:
-            raise ValueError(f"{i}: {len(context)} turns, expected 1")
-        prompts.append(context[0]["content"])
-    return prompts
 
 
 def answer(client: OpenAI | None, label: str, prompt: str) -> str:
@@ -201,10 +169,6 @@ if __name__ == "__main__":
             "vote), seed 42. One turn, the sampling of the evaluation."
         )
         prompt_box = gr.Textbox(label="Prompt", lines=4)
-        gr.Examples(
-            examples=[[p] for p in example_prompts(EXAMPLES_PATH, EXAMPLE_IDS)],
-            inputs=[prompt_box],
-        )
         button = gr.Button("Generate", variant="primary")
         with gr.Row():
             with gr.Column():
