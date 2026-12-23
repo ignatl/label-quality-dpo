@@ -182,7 +182,8 @@ Run scripts inside the venv with `uv run <cmd>`. Add dependencies with `uv add <
 ## Layout
 - `data/` — dataset preparation
 - `train/` — training
-- `eval/` — evaluation
+- `eval/` — evaluation scripts; their data in `eval/prompts/`, `eval/generations/`, `eval/judgments/`, `eval/ifeval/`
+  and `eval/blind/`
 - `reports/` — results and reports
 
 ## Not committed

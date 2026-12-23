@@ -11,9 +11,9 @@ gpt (JUDGE below with the prompt of judge_common.py, parallel requests) and haik
 
 Usage:
     uv run --env-file .env python eval/judge.py --judge haiku \
-        --candidate eval/base_generations.jsonl \
-        --baseline eval/base05_generations.jsonl \
-        --out eval/judge_haiku_base_vs_base05.jsonl
+        --candidate eval/generations/base_generations.jsonl \
+        --baseline eval/generations/base05_generations.jsonl \
+        --out eval/judgments/judge_haiku_base_vs_base05.jsonl
 
 Exits with code 1 if more than MAX_FAILED_SHARE of the pairs have no verdict in
 at least one order. The output file is written in either case.
@@ -245,7 +245,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--judge", required=True, choices=["gpt", "haiku"])
     p.add_argument("--candidate", required=True, help="generations to get a win rate")
     p.add_argument("--baseline", required=True, help="generations to compare against")
-    p.add_argument("--prompts", default="eval/heldout_prompts.jsonl")
+    p.add_argument("--prompts", default="eval/prompts/heldout_prompts.jsonl")
     p.add_argument("--out", required=True)
     return p.parse_args(argv)
 

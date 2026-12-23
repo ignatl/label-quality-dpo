@@ -186,7 +186,7 @@ def test_parse_args():
         "b",
         "o",
     )
-    assert args.prompts == "eval/heldout_prompts.jsonl"
+    assert args.prompts == "eval/prompts/heldout_prompts.jsonl"
 
 
 @pytest.mark.parametrize("missing", ["--judge", "--candidate", "--baseline", "--out"])

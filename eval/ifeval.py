@@ -6,7 +6,7 @@ prompts where the response follows all instructions.
 
 Usage:
     uv run --env-file .env python eval/ifeval.py \
-        --model Qwen/Qwen2.5-1.5B-Instruct --out eval/ifeval_base.jsonl
+        --model Qwen/Qwen2.5-1.5B-Instruct --out eval/ifeval/ifeval_base.jsonl
 
 Exits with code 1 if the results do not cover each IFEval prompt exactly once.
 The output file is written in either case.

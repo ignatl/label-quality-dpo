@@ -6,7 +6,7 @@ check) and the DPO models A-D (via --lora).
 
 Usage:
     uv run --env-file .env python eval/generate.py \
-        --model Qwen/Qwen2.5-1.5B-Instruct --out eval/base_generations.jsonl
+        --model Qwen/Qwen2.5-1.5B-Instruct --out eval/generations/base_generations.jsonl
 
 Exits with code 1 if any response is empty, the ids do not match the prompts
 one-to-one, or more than MAX_TRUNCATED_SHARE of the responses are truncated.
@@ -258,7 +258,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """
     p = argparse.ArgumentParser()
     p.add_argument("--model", required=True)
-    p.add_argument("--prompts", default="eval/heldout_prompts.jsonl")
+    p.add_argument("--prompts", default="eval/prompts/heldout_prompts.jsonl")
     p.add_argument("--out", required=True)
     p.add_argument("--lora", help="path to a LoRA adapter")
     return p.parse_args(argv)

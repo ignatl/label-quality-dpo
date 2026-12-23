@@ -24,7 +24,7 @@ a row key is prompt + `response1` + `response2`.
   - 6 of 14 differ only in `individual_preference`; `overall_preference` is the same.
   - Train indices per variant are printed by `data/check_duplicates.py`.
 
-## Heldout selection (`eval/heldout_prompts.jsonl`)
+## Heldout selection (`eval/prompts/heldout_prompts.jsonl`)
 Validation prompts, filtered in this order: `dup` (repeat within validation),
 `train_overlap` (prompt occurs in train), `not_user` (last turn is not from the user),
 `too_long` (> 3000 tokens with the Qwen/Qwen2.5-1.5B-Instruct chat template).
@@ -36,7 +36,7 @@ Then shuffled with seed 42 and the first 200 taken.
 - The file is reproducible: rebuilding with the pinned revision gives the same sha256
   (`ad214a21ae73babcf093cce12346c9fbc379cb5c80ec4c349795255ff92cec20`).
 
-## Dev selection (`eval/dev_prompts.jsonl`)
+## Dev selection (`eval/prompts/dev_prompts.jsonl`)
 Prompts 201–400 of the same shuffled pool, so the filters are the same and no prompt occurs in train
 or in the heldout set. The file is used only to choose the learning rate; the models are compared on
 the heldout prompts.
