@@ -8,10 +8,10 @@ this agreement by domain, preference strength and response length.
 Usage (PYTHONPATH is needed to import the scripts in data/):
     PYTHONPATH=data uv run python eval/judge_human_check.py build
     uv run --env-file .env python eval/judge.py --judge haiku \
-        --prompts eval/human_prompts.jsonl --candidate eval/human_chosen.jsonl \
-        --baseline eval/human_rejected.jsonl --out eval/judge_haiku_human.jsonl
+        --prompts eval/prompts/human_prompts.jsonl --candidate eval/prompts/human_chosen.jsonl \
+        --baseline eval/prompts/human_rejected.jsonl --out eval/judgments/judge_haiku_human.jsonl
     PYTHONPATH=data uv run python eval/judge_human_check.py report \
-        --judgments eval/judge_haiku_human.jsonl
+        --judgments eval/judgments/judge_haiku_human.jsonl
 """
 
 import argparse
@@ -31,9 +31,9 @@ from judge_common import (
     interval,
 )
 
-PROMPTS = "eval/human_prompts.jsonl"
-CHOSEN = "eval/human_chosen.jsonl"
-REJECTED = "eval/human_rejected.jsonl"
+PROMPTS = "eval/prompts/human_prompts.jsonl"
+CHOSEN = "eval/prompts/human_chosen.jsonl"
+REJECTED = "eval/prompts/human_rejected.jsonl"
 LONGER = "chosen longer"
 NOT_LONGER = "chosen not longer"
 

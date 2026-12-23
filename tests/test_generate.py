@@ -96,7 +96,7 @@ def test_parse_args_defaults():
     args = parse_args(["--model", "m", "--out", "o.jsonl"])
     assert args.model == "m"
     assert args.out == "o.jsonl"
-    assert args.prompts == "eval/heldout_prompts.jsonl"
+    assert args.prompts == "eval/prompts/heldout_prompts.jsonl"
     assert args.lora is None
 
 

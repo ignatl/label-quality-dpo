@@ -17,6 +17,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Layout
 - `data/`, `train/`, `eval/`, `reports/` — top-level stage directories (currently empty, kept with `.gitkeep`).
+- `eval/` holds only scripts; their data is in `eval/prompts/`, `eval/generations/`, `eval/judgments/`, `eval/ifeval/`, `eval/blind/`. File names stay as written by the scripts: W&B artifact names come from them.
 - `demo/app.py` — Gradio page comparing the base model and adapters A, C, E served by `vllm serve`; `--fake` runs it without a server.
 - `.env.dist` — template for `.env` (`.env` is gitignored). Copy it to `.env` and fill in values.
 

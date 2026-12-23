@@ -86,7 +86,7 @@ if __name__ == "__main__":
     print(f"pool: {len(pool)} | dropped: {dict(drop)}")
     heldout, dev = split_pool(pool)
     for name, sample in (("heldout", heldout), ("dev", dev)):
-        with open(f"eval/{name}_prompts.jsonl", "w") as f:
+        with open(f"eval/prompts/{name}_prompts.jsonl", "w") as f:
             for r in sample:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
         print(f"{name} domains: {dict(Counter(r['domain'] for r in sample))}")

@@ -31,16 +31,16 @@ from judge_common import (
 )
 from judge_human_check import pair_scores
 
-PROMPTS = "eval/heldout_prompts.jsonl"
-CANDIDATE = "eval/a_generations.jsonl"
-BASELINE = "eval/base_generations.jsonl"
+PROMPTS = "eval/prompts/heldout_prompts.jsonl"
+CANDIDATE = "eval/generations/a_generations.jsonl"
+BASELINE = "eval/generations/base_generations.jsonl"
 JUDGES = {
-    "Haiku": "eval/judge_haiku_text_a_vs_base.jsonl",
-    "gpt-5.4-mini": "eval/judge_a_vs_base.jsonl",
+    "Haiku": "eval/judgments/judge_haiku_text_a_vs_base.jsonl",
+    "gpt-5.4-mini": "eval/judgments/judge_a_vs_base.jsonl",
 }
 EXAMPLES = "reports/examples.md"  # its prompts are excluded, the models are named there
-SHEET = "eval/blind_a_vs_base.md"
-KEY = "eval/blind_a_vs_base_key.jsonl"
+SHEET = "eval/blind/blind_a_vs_base.md"
+KEY = "eval/blind/blind_a_vs_base_key.jsonl"
 
 OPPOSED = "judges prefer different models"
 ONE_TIE = "one judge has no preference"

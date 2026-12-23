@@ -3,7 +3,7 @@
 Four LoRA adapters for `Qwen/Qwen2.5-1.5B-Instruct`, one per sample (see
 [data_notes.md](data_notes.md)), trained with `train/dpo.py --sample <x>` on 2026-12-14.
 Only the sample differs between the runs. Numbers are from the W&B runs and from
-`eval/<x>_generations.jsonl`.
+`eval/generations/<x>_generations.jsonl`.
 
 ## Setup
 - DPO: beta 0.1, learning rate 5e-6 (cosine, 10% warmup), 1 epoch, 16 pairs per optimizer step,

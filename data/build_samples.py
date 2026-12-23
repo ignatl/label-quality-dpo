@@ -358,7 +358,7 @@ if __name__ == "__main__":
         print(f"pairs kept by the reward models: {len(kept)}")
         samples["e"] = take(pool, quotas, lambda p: p["id"] in kept)
 
-    with open("eval/heldout_prompts.jsonl") as f:
+    with open("eval/prompts/heldout_prompts.jsonl") as f:
         heldout = {key(json.loads(line)["context"]) for line in f}
     if any(key(p["prompt"]) in heldout for p in pool):
         raise ValueError("a heldout prompt is in the pool")

@@ -157,7 +157,9 @@ def draw(
 
 if __name__ == "__main__":
     haiku = {
-        x: pair_scores(load_prompts(f"eval/judge_haiku_text_{x}_vs_base.jsonl"))
+        x: pair_scores(
+            load_prompts(f"eval/judgments/judge_haiku_text_{x}_vs_base.jsonl")
+        )
         for x in (
             "a",
             "a_seed43",
@@ -171,12 +173,13 @@ if __name__ == "__main__":
         )
     }
     gpt = {
-        x: pair_scores(load_prompts(f"eval/judge_{x}_vs_base.jsonl")) for x in LABELS
+        x: pair_scores(load_prompts(f"eval/judgments/judge_{x}_vs_base.jsonl"))
+        for x in LABELS
     }
     ifeval = {
         x: {
             r["key"]: float(r["prompt_level_strict_acc"])
-            for r in load_prompts(f"eval/ifeval_{x}.jsonl")
+            for r in load_prompts(f"eval/ifeval/ifeval_{x}.jsonl")
         }
         for x in ("base", *LABELS)
     }

@@ -43,7 +43,7 @@ def test_split_pool_too_small():
 
 
 def test_committed_dev_prompts_do_not_overlap_heldout():
-    dev = load_prompts("eval/dev_prompts.jsonl")
-    heldout = load_prompts("eval/heldout_prompts.jsonl")
+    dev = load_prompts("eval/prompts/dev_prompts.jsonl")
+    heldout = load_prompts("eval/prompts/heldout_prompts.jsonl")
     assert len({r["id"] for r in dev}) == len(keys(dev)) == len(dev) == N
     assert not keys(dev) & keys(heldout)

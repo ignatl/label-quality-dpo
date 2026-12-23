@@ -6,7 +6,7 @@ Written on 2026-12-15, before any judge or IFEval run on models A–D.
 - Main metric: win rate against the base model from `eval/judge.py` on the 200 heldout prompts.
   The models with the highest and the lowest win rate are trained again with a second seed.
 - Secondary metric: IFEval `prompt_level_strict_acc`, as the difference from the base model
-  (`eval/ifeval_base.jsonl`, 0.407). It does not change which models get the second seed.
+  (`eval/ifeval/ifeval_base.jsonl`, 0.407). It does not change which models get the second seed.
   If it contradicts the judge, this is reported here.
 - A difference counts as real only if its 95% interval excludes 0.5 for the win rate, or 0 for the
   IFEval difference. In the two earlier judge runs the interval was about ±5 points, so smaller
@@ -14,7 +14,7 @@ Written on 2026-12-15, before any judge or IFEval run on models A–D.
 
 ## Judge: A–D against the base model
 From `eval/judge.py`, run on 2026-12-15 with gpt-5.4-mini-2026-03-17. Every pair is judged in both
-orders. The verdicts are in `eval/judge_<x>_vs_base.jsonl`.
+orders. The verdicts are in `eval/judgments/judge_<x>_vs_base.jsonl`.
 
 | model | W&B run | win rate | 95% interval | wins / ties / losses | identical | position gap | order agreement |
 |---|---|---|---|---|---|---|---|
@@ -76,7 +76,7 @@ shown to differ from the base model, so 5e-6 may be too low.
 - Candidates: sample A, seed 42, learning rates 5e-6 (the existing adapter `adapter-a:v0`), 2e-5 and
   5e-5. Everything else is unchanged.
 - Metric: win rate against the base model from `eval/judge.py` on the 200 prompts of
-  `eval/dev_prompts.jsonl`. The heldout prompts, IFEval and the training metrics are not used for
+  `eval/prompts/dev_prompts.jsonl`. The heldout prompts, IFEval and the training metrics are not used for
   the choice.
 - A learning rate qualifies if its 95% interval is entirely above 0.5. A model whose responses fail
   the checks of `eval/generate.py` (e.g. more than 2% truncated) does not qualify.
@@ -110,7 +110,7 @@ large quality gap, so it is unknown how well it agrees with the HelpSteer3 annot
   start until another judge is chosen, and A–D and 1.5B against 0.5B are judged again with it.
 
 ### Result: the judge fails
-W&B run `48zolo94`, 712 pairs, 1 failed (token limit). Verdicts in `eval/judge_human.jsonl`.
+W&B run `48zolo94`, 712 pairs, 1 failed (token limit). Verdicts in `eval/judgments/judge_human.jsonl`.
 Agreement is the mean score of the annotators' choice; a tie counts as 0.5.
 
 | pairs | agreement | 95% interval | count |
@@ -155,7 +155,7 @@ response of A–D.
 
 ### Result: Haiku passes both checks
 Human-labeled pairs: W&B run `pk47s9lw`, 712 pairs, 1 failed (refusal). Verdicts in
-`eval/judge_haiku_human.jsonl`.
+`eval/judgments/judge_haiku_human.jsonl`.
 
 | | gpt-5.4-mini | Haiku |
 |---|---|---|
@@ -173,7 +173,7 @@ Human-labeled pairs: W&B run `pk47s9lw`, 712 pairs, 1 failed (refusal). Verdicts
 - 1.5B against 0.5B: 0.787 (0.739–0.834), run `w03m764u`, position gap 0.100.
 
 ### A–D against the base model, judged by Haiku
-Verdicts in `eval/judge_haiku_<x>_vs_base.jsonl`. No request failed.
+Verdicts in `eval/judgments/judge_haiku_<x>_vs_base.jsonl`. No request failed.
 
 | model | W&B run | win rate | 95% interval | wins / ties / losses | position gap | order agreement | gpt-5.4-mini win rate |
 |---|---|---|---|---|---|---|---|
@@ -237,7 +237,7 @@ A with 5e-6 on the heldout prompts (0.594).
 
 - Candidates: sample A, seed 42, learning rates 5e-6 (`adapter-a:v0`) and 2e-5
   (`adapter-a-lr2e-05-seed42:v0`). 5e-5 is not trained.
-- Metric: win rate against the base model on the 200 prompts of `eval/dev_prompts.jsonl`, judged by
+- Metric: win rate against the base model on the 200 prompts of `eval/prompts/dev_prompts.jsonl`, judged by
   Haiku. The heldout prompts, IFEval and the training metrics are not used for the choice.
 - A learning rate qualifies if its 95% interval is entirely above 0.5 and its responses pass the checks
   of `eval/generate.py`.
@@ -252,8 +252,8 @@ A with 5e-6 on the heldout prompts (0.594).
   learning rate is biased upwards, so it is not reported as the result; the heldout win rate is.
 
 ### Result: no learning rate qualifies, 5e-6 is kept
-Run on 2026-12-15. Verdicts in `eval/judge_haiku_dev_a_vs_base.jsonl` and
-`eval/judge_haiku_dev_a_lr2e-05_vs_base.jsonl`. No request failed.
+Run on 2026-12-15. Verdicts in `eval/judgments/judge_haiku_dev_a_vs_base.jsonl` and
+`eval/judgments/judge_haiku_dev_a_lr2e-05_vs_base.jsonl`. No request failed.
 
 | learning rate | W&B run | win rate | 95% interval | wins / ties / losses | identical | position gap | order agreement |
 |---|---|---|---|---|---|---|---|
@@ -279,7 +279,7 @@ Responses, 200 per model. All three files pass the checks of `eval/generate.py`:
 ## Second seed for A and C
 Run on 2026-12-15 by the rules in "Changes after the new judge". Training is the same as for seed 42
 except for the seed: same sample files, DPO and LoRA config, learning rate 5e-6. The judge is Haiku,
-on the 200 heldout prompts. Verdicts in `eval/judge_haiku_<x>_seed43_vs_base.jsonl`.
+on the 200 heldout prompts. Verdicts in `eval/judgments/judge_haiku_<x>_seed43_vs_base.jsonl`.
 
 W&B runs for seed 43: training `ppica7ps` (A) and `pamlvha5` (C), responses `u2vrpru7` (A) and
 `yaknphoh` (C). No response is truncated.
@@ -312,7 +312,7 @@ C 0.506 (0.462–0.551), C − A −0.079 (−0.124 to −0.035). The prompts ar
 the intervals do not include the variation between seeds.
 
 ## IFEval: A–D against the base model
-Run on 2026-12-15 with `eval/ifeval.py`, seed 42 models, 541 prompts. Results in `eval/ifeval_<x>.jsonl`.
+Run on 2026-12-15 with `eval/ifeval.py`, seed 42 models, 541 prompts. Results in `eval/ifeval/ifeval_<x>.jsonl`.
 The metric is `prompt_level_strict_acc`. The interval of the difference is a bootstrap paired by prompt.
 
 | model | W&B run | score | difference from base | 95% interval |
@@ -380,8 +380,8 @@ Run on 2026-12-16. The judge with the plain text output passes the check: agreem
 human-labeled pairs, 2 failed, longer minus not longer 0.054 (−0.003 to 0.111), W&B run `gna393d9`; 1.5B against
 0.5B 0.823 (0.775–0.866), W&B run `xmqjtde8`.
 
-Dev prompts, verdicts in `eval/judge_haiku_text_dev_a_vs_base.jsonl` and
-`eval/judge_haiku_text_dev_a_lr2e-05_vs_base.jsonl`. No request failed.
+Dev prompts, verdicts in `eval/judgments/judge_haiku_text_dev_a_vs_base.jsonl` and
+`eval/judgments/judge_haiku_text_dev_a_lr2e-05_vs_base.jsonl`. No request failed.
 
 | learning rate | W&B run | win rate | 95% interval | wins / ties / losses | identical | position gap | order agreement |
 |---|---|---|---|---|---|---|---|
@@ -396,7 +396,7 @@ Dev prompts, verdicts in `eval/judge_haiku_text_dev_a_vs_base.jsonl` and
 
 ### Result: A–D on the heldout prompts
 Run on 2026-12-16 with the plain text output of Haiku. The responses are the same as before. Verdicts in
-`eval/judge_haiku_text_<x>_vs_base.jsonl` and `eval/judge_haiku_text_<x>_seed43_vs_base.jsonl`. The last column is the
+`eval/judgments/judge_haiku_text_<x>_vs_base.jsonl` and `eval/judgments/judge_haiku_text_<x>_seed43_vs_base.jsonl`. The last column is the
 win rate from the earlier Haiku runs with JSON output.
 
 | model | seed | W&B run | win rate | 95% interval | wins / ties / losses | identical | failed | position gap | order agreement | old win rate |
@@ -481,8 +481,8 @@ JSON ties hide explanations that break off but are not flagged by the missing fi
 
 - 42 of the 295 JSON ties are flagged as breaking off. Of the other 253, 252 have a verdict in the plain text run; the
   one without is `heldout_102`, which failed there.
-- 30 of the 252 are on the sheet `eval/ties_label.md`. It shows only the explanation, without the model, the prompt id
-  or the new verdict; the key is in `eval/ties_label_key.jsonl`. The author read all 30, and none of them breaks off.
+- 30 of the 252 are on the sheet `eval/blind/ties_label.md`. It shows only the explanation, without the model, the prompt id
+  or the new verdict; the key is in `eval/blind/ties_label_key.jsonl`. The author read all 30, and none of them breaks off.
   With 0 of 30, the upper bound of the 95% interval for the share of such explanations among the 252 is 11.6%.
 - With plain text output these 252 verdicts are 89 for the model, 89 for the base model and 74 ties.
 - Thinking blocks come before the text in 1265 of 2279 plain text answers and in 183 of 2283 JSON answers. The share of
@@ -636,8 +636,8 @@ learning rate 5e-6, and no pair exceeds `max_length`. The judges use the same pr
 Two responses are truncated for E with seed 43 and two for D with seed 43, both times `heldout_097` and `heldout_186`. None
 is truncated for E with seed 42.
 
-Main metric, win rate against the base model judged by Haiku. Verdicts in `eval/judge_haiku_text_<x>_vs_base.jsonl` and
-`eval/judge_haiku_text_<x>_seed43_vs_base.jsonl`. The rows of A and of D with
+Main metric, win rate against the base model judged by Haiku. Verdicts in `eval/judgments/judge_haiku_text_<x>_vs_base.jsonl` and
+`eval/judgments/judge_haiku_text_<x>_seed43_vs_base.jsonl`. The rows of A and of D with
 seed 42 are repeated from "Result: A–D on the heldout prompts".
 
 | model | seed | W&B run | win rate | 95% interval | wins / ties / losses | identical | failed | position gap | order agreement |
@@ -653,8 +653,8 @@ seed 42 are repeated from "Result: A–D on the heldout prompts".
 - 8 of 1177 explanations in the three new runs are flagged as breaking off. All 8 end with a repeated verdict line that
   matches the final verdict, so none of them breaks off.
 
-Second metric, win rate judged by gpt-5.4-mini. Verdicts in `eval/judge_<x>_vs_base.jsonl` and
-`eval/judge_<x>_seed43_vs_base.jsonl`. No request failed. A with seed 43 was not judged by gpt-5.4-mini.
+Second metric, win rate judged by gpt-5.4-mini. Verdicts in `eval/judgments/judge_<x>_vs_base.jsonl` and
+`eval/judgments/judge_<x>_seed43_vs_base.jsonl`. No request failed. A with seed 43 was not judged by gpt-5.4-mini.
 
 | model | seed | W&B run | win rate | 95% interval | wins / ties / losses | identical | position gap | order agreement |
 |---|---|---|---|---|---|---|---|---|
@@ -681,7 +681,7 @@ Mean over both seeds: judged by Haiku A 0.594 (0.545–0.644), D 0.576 (0.524–
 gpt-5.4-mini D 0.469 (0.417–0.521), E 0.509 (0.457–0.562). The prompts are resampled, the seeds are not, so the intervals do
 not include the variation between seeds.
 
-IFEval, `prompt_level_strict_acc`, 541 prompts: E (seed 42) 0.425, W&B run `f922pj9n`, results in `eval/ifeval_e.jsonl`. The
+IFEval, `prompt_level_strict_acc`, 541 prompts: E (seed 42) 0.425, W&B run `f922pj9n`, results in `eval/ifeval/ifeval_e.jsonl`. The
 difference from the base model is 0.018 (−0.017 to 0.054).
 
 - Judged by Haiku, E is better than the base model with both seeds, and so is D. The pairs of D were selected with Haiku, so
