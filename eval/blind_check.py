@@ -20,9 +20,16 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from generate import load_prompts
-from judge_common import BOOTSTRAP_SAMPLES, ORDERS, SEED, SYSTEM_PROMPT, to_winner
-from judge_human_check import pair_scores, write_jsonl
+from generate import load_prompts, write_jsonl
+from judge_common import (
+    BOOTSTRAP_SAMPLES,
+    ORDERS,
+    SEED,
+    SYSTEM_PROMPT,
+    interval,
+    to_winner,
+)
+from judge_human_check import pair_scores
 
 PROMPTS = "eval/heldout_prompts.jsonl"
 CANDIDATE = "eval/a_generations.jsonl"
@@ -273,9 +280,7 @@ def weighted_ci(
         weighted_mean({g: rng.choices(v, k=len(v)) for g, v in groups.items()}, pool)
         for _ in range(BOOTSTRAP_SAMPLES)
     )
-    return means[int(0.025 * BOOTSTRAP_SAMPLES)], means[
-        int(0.975 * BOOTSTRAP_SAMPLES) - 1
-    ]
+    return interval(means)
 
 
 def agreement(score: float, winner: str) -> float:

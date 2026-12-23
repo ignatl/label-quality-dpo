@@ -20,6 +20,7 @@ import multiprocessing
 import os
 import sys
 from collections import Counter
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -63,6 +64,24 @@ def load_prompts(path: str) -> list[dict[str, Any]]:
     """
     with open(path) as f:
         return [json.loads(line) for line in f]
+
+
+def write_jsonl(path: str, rows: Iterable[dict[str, Any]]) -> None:
+    """Write one JSON object per line.
+
+    Args:
+        path: Output path; an existing file is overwritten.
+        rows: Objects to write.
+
+    Returns:
+        Nothing.
+
+    Raises:
+        OSError: The file cannot be written.
+    """
+    with open(path, "w") as f:
+        for r in rows:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
 
 def build_row(
@@ -298,9 +317,7 @@ if __name__ == "__main__":
         )
 
     # Write before validating so bad responses can be inspected.
-    with open(args.out, "w") as f:
-        for r in rows:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    write_jsonl(args.out, rows)
 
     stats = summarize(rows)
     print(

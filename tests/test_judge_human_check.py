@@ -1,5 +1,6 @@
 import pytest
 
+from check_duplicates import key
 from judge_human_check import (
     LONGER,
     NOT_LONGER,
@@ -8,7 +9,6 @@ from judge_human_check import (
     group_scores,
     pair_scores,
 )
-from make_heldout import key
 
 
 def context(text):

@@ -1,27 +1,22 @@
 import json
 
-import pytest
-
 import check_duplicates
-import make_heldout
+from check_duplicates import key
 
 CTX = [{"role": "user", "content": "Привет"}]
 
 
-@pytest.mark.parametrize("key", [check_duplicates.key, make_heldout.key])
-def test_key_ignores_dict_key_order(key):
+def test_key_ignores_dict_key_order():
     a = [{"role": "user", "content": "hi"}]
     b = [{"content": "hi", "role": "user"}]
     assert key(a) == key(b)
 
 
-@pytest.mark.parametrize("key", [check_duplicates.key, make_heldout.key])
-def test_key_keeps_non_ascii(key):
+def test_key_keeps_non_ascii():
     assert "Привет" in key(CTX)
 
 
-@pytest.mark.parametrize("key", [check_duplicates.key, make_heldout.key])
-def test_key_differs_for_different_contexts(key):
+def test_key_differs_for_different_contexts():
     assert key(CTX) != key([{"role": "user", "content": "other"}])
 
 

@@ -4,7 +4,15 @@ import time
 import pytest
 
 import generate
-from generate import build_row, parse_args, summarize, truncated_ids, validate
+from generate import (
+    build_row,
+    load_prompts,
+    parse_args,
+    summarize,
+    truncated_ids,
+    validate,
+    write_jsonl,
+)
 
 IDS = ["heldout_000", "heldout_001"]
 
@@ -124,3 +132,11 @@ def test_hard_exit_kills_child_processes(monkeypatch):
         assert calls == [0]
     finally:
         child.kill()
+
+
+def test_write_jsonl_round_trip(tmp_path):
+    path = str(tmp_path / "rows.jsonl")
+    data = [{"id": "a", "text": "Привет\nмир"}, {"id": "b", "text": ""}]
+    write_jsonl(path, data)
+    assert load_prompts(path) == data
+    assert "Привет" in (tmp_path / "rows.jsonl").read_text()

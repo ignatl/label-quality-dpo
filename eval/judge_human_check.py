@@ -15,15 +15,21 @@ Usage (PYTHONPATH is needed to import the scripts in data/):
 """
 
 import argparse
-import json
 import random
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from typing import Any
 
-from generate import build_row, load_prompts
-from judge_common import BOOTSTRAP_SAMPLES, SCORES, SEED, bootstrap_ci, failed_ids
-from make_heldout import key
+from check_duplicates import key
+from generate import build_row, load_prompts, write_jsonl
+from judge_common import (
+    BOOTSTRAP_SAMPLES,
+    SCORES,
+    SEED,
+    bootstrap_ci,
+    failed_ids,
+    interval,
+)
 
 PROMPTS = "eval/human_prompts.jsonl"
 CHOSEN = "eval/human_chosen.jsonl"
@@ -39,7 +45,7 @@ def build_pairs(
 
     Args:
         rows: HelpSteer3 preference rows.
-        train_keys: make_heldout.key of every train prompt.
+        train_keys: check_duplicates.key of every train prompt.
 
     Returns:
         Pairs in row order, as dicts with id, domain, language, context,
@@ -161,27 +167,7 @@ def bootstrap_diff_ci(a: list[float], b: list[float]) -> tuple[float, float]:
         sum(rng.choices(a, k=len(a))) / len(a) - sum(rng.choices(b, k=len(b))) / len(b)
         for _ in range(BOOTSTRAP_SAMPLES)
     )
-    return diffs[int(0.025 * BOOTSTRAP_SAMPLES)], diffs[
-        int(0.975 * BOOTSTRAP_SAMPLES) - 1
-    ]
-
-
-def write_jsonl(path: str, rows: Iterable[dict[str, Any]]) -> None:
-    """Write one JSON object per line.
-
-    Args:
-        path: Output path; an existing file is overwritten.
-        rows: Objects to write.
-
-    Returns:
-        Nothing.
-
-    Raises:
-        OSError: The file cannot be written.
-    """
-    with open(path, "w") as f:
-        for r in rows:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    return interval(diffs)
 
 
 def build() -> None:

@@ -14,17 +14,13 @@ from collections import Counter
 from typing import Any
 
 from datasets import load_dataset
-from transformers import AutoTokenizer
 
+from check_duplicates import key
 from config import HS3_REVISION
 
 SEED = 42
 N = 200
 MAX_PROMPT_TOKENS = 3000
-
-
-def key(ctx: list[dict[str, Any]]) -> str:
-    return json.dumps(ctx, ensure_ascii=False, sort_keys=True)
 
 
 def split_pool(
@@ -54,6 +50,9 @@ def split_pool(
 
 
 if __name__ == "__main__":
+    # Imported here, not at the top: it takes seconds, and tests import this module.
+    from transformers import AutoTokenizer
+
     tok = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-1.5B-Instruct")
     ds = load_dataset("nvidia/HelpSteer3", revision=HS3_REVISION)
     train_keys = {key(c) for c in ds["train"]["context"]}

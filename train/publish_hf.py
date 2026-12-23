@@ -2,7 +2,8 @@
 
 The adapters are downloaded from their W&B artifacts (train/dpo.py), the samples are
 read from data/samples/<x>.parquet (data/build_samples.py, W&B artifact dpo-samples).
-Repos are created private; --public makes new and existing repos public.
+Repos are created private; --public makes new and existing repos public. Without
+--public, existing repos keep their visibility.
 
 Usage:
     uv run --env-file .env python train/publish_hf.py models --only a-seed42
@@ -371,7 +372,9 @@ if __name__ == "__main__":
                 f"{wb.default_entity}/{project}/{adapter.artifact}:v0"
             ).download()
             hf.create_repo(repo_id, private=private, exist_ok=True)
-            hf.update_repo_settings(repo_id, private=private)
+            # Only towards public: a re-run must not hide repos linked from README.md.
+            if args.public:
+                hf.update_repo_settings(repo_id, private=False)
             hf.upload_folder(
                 repo_id=repo_id,
                 folder_path=path,
@@ -384,12 +387,13 @@ if __name__ == "__main__":
                 path_in_repo="README.md",
                 commit_message="Add model card",
             )
-            print(f"{repo_id}: uploaded, private={private}")
+            print(f"{repo_id}: uploaded" + (", made public" if args.public else ""))
 
     if "dataset" in args.what:
         repo_id = f"{namespace}/{DATASET_NAME}"
         hf.create_repo(repo_id, repo_type="dataset", private=private, exist_ok=True)
-        hf.update_repo_settings(repo_id, repo_type="dataset", private=private)
+        if args.public:
+            hf.update_repo_settings(repo_id, repo_type="dataset", private=False)
         for sample in SAMPLES:
             data = Dataset.from_parquet(str(Path(args.data_dir) / f"{sample}.parquet"))
             assert isinstance(data, Dataset)
@@ -403,4 +407,4 @@ if __name__ == "__main__":
         card.data.size_categories = ["1K<n<10K"]
         card.text = dataset_card_text(namespace)
         card.push_to_hub(repo_id, commit_message="Add dataset card")
-        print(f"{repo_id}: uploaded, private={private}")
+        print(f"{repo_id}: uploaded" + (", made public" if args.public else ""))

@@ -1,9 +1,11 @@
 import pytest
 
 from judge_common import (
+    BOOTSTRAP_SAMPLES,
     ORDERS,
     build_messages,
     failed_ids,
+    interval,
     is_cut,
     summarize,
     to_winner,
@@ -149,3 +151,10 @@ def test_summarize_counts_cut_explanations():
     s = summarize(rows)
     assert s["cut_explanations"] == 2  # verdicts, not pairs
     assert (s["failed"], s["win_rate"]) == (0, 0.5)  # they are not excluded
+
+
+def test_interval_cuts_2_5_percent_on_each_side():
+    values = [float(i) for i in range(BOOTSTRAP_SAMPLES)]
+    low, high = interval(values)
+    assert sum(v < low for v in values) == sum(v > high for v in values)
+    assert sum(v < low for v in values) == 0.025 * BOOTSTRAP_SAMPLES
