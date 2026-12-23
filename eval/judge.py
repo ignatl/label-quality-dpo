@@ -32,7 +32,7 @@ from openai import OpenAI, OpenAIError
 from pydantic import BaseModel, ValidationError
 
 import judge_haiku
-from generate import load_prompts, sha256, validate
+from generate import load_prompts, sha256, validate, write_jsonl
 from judge_common import (
     MAX_FAILED_SHARE,
     ORDERS,
@@ -307,9 +307,7 @@ if __name__ == "__main__":
                 )
             )
 
-    with open(args.out, "w") as f:
-        for r in rows:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    write_jsonl(args.out, rows)
 
     stats = summarize(rows)
     for name, value in stats.items():

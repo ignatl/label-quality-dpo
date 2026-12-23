@@ -1,7 +1,8 @@
 import pytest
 
+from check_duplicates import key
 from generate import load_prompts
-from make_heldout import N, key, split_pool
+from make_heldout import N, split_pool
 
 
 def make_pool(size):

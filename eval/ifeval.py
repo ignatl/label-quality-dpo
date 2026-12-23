@@ -13,14 +13,13 @@ The output file is written in either case.
 """
 
 import argparse
-import json
 import os
 from collections import Counter
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
-from generate import hard_exit, sha256
+from generate import hard_exit, sha256, write_jsonl
 
 TASK = "ifeval"
 N_PROMPTS = 541  # size of google/IFEval
@@ -202,9 +201,7 @@ if __name__ == "__main__":
 
     rows = [build_row(s, model_name) for s in results["samples"][TASK]]
     # Write before validating so bad results can be inspected.
-    with open(args.out, "w") as f:
-        for r in rows:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    write_jsonl(args.out, rows)
 
     metrics = extract_metrics(results)
     for name, value in metrics.items():

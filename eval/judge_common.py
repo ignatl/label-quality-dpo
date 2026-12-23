@@ -121,6 +121,23 @@ def is_cut(explanation: str) -> bool:
     return not explanation.rstrip().endswith(EXPLANATION_ENDS)
 
 
+def interval(values: list[float]) -> tuple[float, float]:
+    """Read the 95% percentile interval from bootstrap estimates.
+
+    Args:
+        values: BOOTSTRAP_SAMPLES estimates, sorted.
+
+    Returns:
+        Lower and upper bound.
+
+    Raises:
+        IndexError: values has fewer than BOOTSTRAP_SAMPLES items.
+    """
+    return values[int(0.025 * BOOTSTRAP_SAMPLES)], values[
+        int(0.975 * BOOTSTRAP_SAMPLES) - 1
+    ]
+
+
 def bootstrap_ci(scores: list[float]) -> tuple[float, float]:
     """Compute a 95% percentile bootstrap interval of the mean.
 
@@ -136,10 +153,9 @@ def bootstrap_ci(scores: list[float]) -> tuple[float, float]:
     """
     rng = random.Random(SEED)
     n = len(scores)
-    means = sorted(sum(rng.choices(scores, k=n)) / n for _ in range(BOOTSTRAP_SAMPLES))
-    return means[int(0.025 * BOOTSTRAP_SAMPLES)], means[
-        int(0.975 * BOOTSTRAP_SAMPLES) - 1
-    ]
+    return interval(
+        sorted(sum(rng.choices(scores, k=n)) / n for _ in range(BOOTSTRAP_SAMPLES))
+    )
 
 
 def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
